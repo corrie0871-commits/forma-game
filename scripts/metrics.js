@@ -1,0 +1,25 @@
+// Input: a JSON array from window.formaTrace(). Only summarize the local test session.
+const fs=require('node:fs')
+function summarize(events){
+ const rows=k=>events.filter(e=>e.name===k)
+ const avg=(k,field)=>{const a=rows(k).map(e=>e[field]).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
+ const starts=rows('run_start'),ends=rows('run_end')
+ return {starts:starts.length,ends:ends.length,completedDaily:ends.filter(e=>e.result==='finish').length,
+   restarts:Math.max(0,starts.length-1),abandoned:rows('abandon').length,meanEndSeconds:avg('run_end','seconds'),
+   meanFirstStarMs:avg('first_star','ms'),meanFps:avg('run_end','fps'),firstPaintMs:avg('first_paint','ms'),
+   challengeOpens:rows('challenge_open').length,challengeStarts:starts.filter(e=>e.challenge).length,
+   shareIntent:rows('share_intent').length,shareActions:rows('share_action').length,
+   errors:rows('error').length+rows('rejection').length}
+}
+function model(dau,impressions,ecpm){
+ if(![dau,impressions,ecpm].every(x=>Number.isFinite(x)&&x>0))throw Error('需要三个正数：DAU、日均有效展示次数、人民币 eCPM')
+ const rate=impressions*ecpm/1000*30
+ return {monthlyYuan:dau*rate,requiredDAU:Object.fromEntries([1000,10000,100000,1000000].map(y=>[y,Math.ceil(y/rate)]))}
+}
+if(require.main===module){
+ const [cmd,...args]=process.argv.slice(2)
+ if(cmd==='model')console.log(model(...args.map(Number)))
+ else if(cmd==='trace')console.log(summarize(JSON.parse(fs.readFileSync(args[0]||0,'utf8'))))
+ else console.log('node scripts/metrics.js trace [trace.json] | model DAU impressions eCPM')
+}
+module.exports={summarize,model}

@@ -4,7 +4,7 @@ const canvas=wx.createCanvas(),bay=wx.createImage()
 let ready=false,hidden=false
 const noop=()=>{}
 const game=mount({
-  native:true,c:canvas.getContext('2d'),bay,ready:()=>ready,
+  native:true,canvas,c:canvas.getContext('2d'),bay,ready:()=>ready,
   load:()=>wx.getStorageSync('forma.runner.v1'),save:s=>wx.setStorageSync('forma.runner.v1',s),
   state:noop,event:noop,clearHash:noop,say:noop,vibrate:noop,audio:noop,mute:noop
 },E,A)

@@ -11,7 +11,7 @@ function mount(env,E,A){
  if(challenge)mode=challenge.mode
  const event=(name,detail={})=>env.event(name,{mode,...detail})
  function persist(){try{env.save(stats)}catch{event('storage_error')}}
- function state(){env.state({phase,mode,sound:stats.sound,challenge})}
+ function state(){buttons=[];env.state({phase,mode,sound:stats.sound,challenge})}
  function announce(text){feedback=text;until=clock+1.15;env.say(text)}
  function sound(name,n){if(stats.sound)env.audio(name,n)}
  function best(){return mode==='c'?stats.best:stats.day===String(challenge?.seed||day)?stats.today:0}
@@ -26,7 +26,7 @@ function mount(env,E,A){
    if(s.stars===1)event('first_star',{ms:Math.round(s.time*1000)})
    if(d.points===50)announce(s.combo+' 连星  +50')
   }
-  if(type==='jump'){sound('jump',d);if(s.y===0)burst(0,2,cream,5)}
+  if(type==='jump'){event('jump',{jump:d,ms:Math.round(s.time*1000)});sound('jump',d);if(s.y===0)burst(0,2,cream,5)}
   if(type==='land')burst(0,1,cream,4)
   if(type==='shield'){sound('shield');announce('护盾就绪');burst(0,25,'#54ecff')}
   if(type==='hurt'||type==='block'){
@@ -77,7 +77,7 @@ function mount(env,E,A){
   ground=H-(small?Math.min(H*.12,72):H*.095)
   u=Math.min(H/(small?356:338),W/(small?368:660))
   playerX=small?W*.165:W*.183
-  c.canvas.width=Math.round(W*d);c.canvas.height=Math.round(H*d)
+  const canvas=env.canvas||c.canvas;canvas.width=Math.round(W*d);canvas.height=Math.round(H*d)
   c.setTransform(d,0,0,d,0,0);c.imageSmoothingEnabled=false
  }
  function hit(x,y){
@@ -94,9 +94,9 @@ function mount(env,E,A){
  }
  function world(s){
   const home=!s,scroll=s?s.dist:0,t=env.still&&home?0:clock
-  const bh=ground+2,bw=Math.max(W,bh*1.87),dx=(W-bw)*(small?.72:.54)
+  const bh=ground+2,bw=Math.max(W,bh*2),dx=(W-bw)*(small?.725:.54)
   rect(c,0,0,W,H,'#50c1f6')
-  if(bay.width&&env.ready())c.drawImage(bay,dx,0,bw,bh)
+  if(bay.width&&env.ready())c.drawImage(bay,dx,Math.min(0,bh-bw/2)*.58,bw,bw/2)
   if(!env.still)for(let i=0;i<14;i++){
     const amp=Math.sin(t*3+i*19)
     if(amp>.2)diamond(c,(W*((i*.371)%1)),ground*(.76+(i%4)*.037),amp*4*u)
@@ -108,6 +108,10 @@ function mount(env,E,A){
     item(c,{kind:'cone'},W*(small?.9:.794),ground,u*1.25,t)
   }else for(const o of s.items){
    const x=playerX+(o.x-s.dist)*u
+   if(o.kind==='gate'&&x>playerX&&x<playerX+305*u){
+    const cx=Math.min(W-51,Math.max(51,x)),cy=ground-201*u
+    panel(c,cx-43,cy-14,86,28,lime,8,2,2);label(c,'↑↑ 二段跳',cx,cy,14)
+   }
    if(x< -36*u||x>W+36*u||o.done&&(o.kind==='star'||o.kind==='shield'))continue
    item(c,o,x,ground-o.y*u,u,t)
   }
@@ -122,22 +126,25 @@ function mount(env,E,A){
   if(s)for(const p of particles)diamond(c,px+p.x*u,ground-p.y*u,p.life*8*u,p.col)
  }
  function drawHome(){
-  const tw=Math.min(W*(small?.76:.433),H*.89),ty=H*(small?.227:.224)
+  const tw=Math.min(W*(small?.76:.433),H*(small?.55:.89)),ty=H*(small?(env.native?.247:.213):.224)
   title(c,W/2,ty,tw,env.still?0:clock)
-  const h=Math.min(64,Math.max(41,H*.104)),w=h*3.65,y=small?H*.466:H*.514
+  const h=Math.min(small?53:64,Math.max(36,H*.104)),w=h*3.65,y=small?Math.max(ty+tw*.22+h*.8,H*.407):H*.514
   button('play',challenge?'接受挑战':'开始游戏',W/2,y,w,h,lime,true,h*.407)
   if(challenge||mode==='d'){
    const text=challenge?'好友目标  '+challenge.target+' 分':'每日挑战  ·  '+day.slice(4,6)+'月'+day.slice(6)+'日  ·  60 秒'
-   const sy=y+h*.9+9
-   panel(c,W/2-105,sy-14,210,28,cream,9,2,2);label(c,text,W/2,sy,13)
+   const sy=env.native?H*.659:small?H*.642:Math.min(y+h*.9+9,H*.635)
+   const cx=small?W/2:W-132
+   const cy=small?sy:Math.min(26,Math.max(15,W*.022))+19
+   panel(c,cx-105,cy-14,210,28,cream,9,2,2);label(c,text,cx,cy,13)
   }
   if(env.native){
+   label(c,'轻点跳跃 · 再点二段跳',W/2,H-27,14,ink)
    button('help','玩法',W-52,90,74,37,cream,false,15)
-   button(mode==='d'?'c':'d',mode==='d'?'切回经典':'每日挑战',W/2,H*.585,140,39,cream,false,16)
+   button(mode==='d'?'c':'d',mode==='d'?'切回经典':'每日挑战',W/2,H*.55,140,39,cream,false,16)
   }
  }
  function hud(s){
-   const pad=small?12:Math.max(15,W*.022),top=env.native?71:pad,k=Math.max(.78,Math.min(1.18,W/930,H/440))
+   const pad=small?12:Math.min(26,Math.max(15,W*.022)),top=env.native?Math.min(71,H*.1):pad,k=Math.max(.78,Math.min(1.18,W/930,H/440))
    if(!s){
      const val=String(best()).padStart(5,'0')
      c.save();c.translate(pad,top);c.scale(k,k)
@@ -157,7 +164,7 @@ function mount(env,E,A){
     buttons.push({x:x-4,y:y-4,w:52,h:52,a:'pause'})
     if(mode==='d'||challenge){
       const text=mode==='d'?Math.ceil(Math.max(0,60-s.time))+' s':'目标 '+challenge.target
-      panel(c,x-98,y,88,40,cream,9,2.5,3);label(c,text,x-54,y+21,15)
+      const yy=W<325?y+55:y;panel(c,x-98,yy,88,40,cream,9,2.5,3);label(c,text,x-54,yy+21,15)
     }
    }
  }
@@ -170,7 +177,7 @@ function mount(env,E,A){
   const start=buttons.length
   if(phase==='help'){
    center('玩法说明',-116,26)
-   for(const [i,a,b] of [[0,'star','每颗星 +10，连续第 5 颗 +50'],[1,'cone','跳过路障，碰撞会失去一颗心'],[2,'shield','蓝色护盾能抵挡一次碰撞']]){
+   for(const [i,a,b] of [[0,'star','每颗星 +10，连星每满 5 颗 +50'],[1,'cone','高栏要二段跳，碰撞扣一颗心'],[2,'shield','蓝色护盾能抵挡一次碰撞']]){
     pixel(c,a,-148,-46+i*40,1.46);label(c,b,-112,-34+i*40,15,ink,'left')
    }
    center('轻点或按空格跳跃，空中再按可二段跳',-78,15)
@@ -203,7 +210,7 @@ function mount(env,E,A){
     game.advance(dt)
    }
    buttons=[];world(game?.s)
-   if(phase==='home')drawHome()
+   if(phase==='home'){if(!challenge&&mode==='d')day=E.daily();drawHome()}
    hud(game?.s)
    if(!['home','run'].includes(phase)){buttons=[];overlay()}
    if(clock<until&&phase!=='help'&&phase!=='pause'){

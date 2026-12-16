@@ -135,9 +135,14 @@ function item(c,o,x,y,u,t){
  }else if(k==='cone')pixel(c,'cone',x-17*u,y-36*u,u*2.25)
  else{
    c.save();c.translate(x,y);c.scale(u,u)
-   for(const a of [-17,10]){rect(c,a,-65,8,65,ink);rect(c,a+2,-64,4,61,'#efe7d8');rect(c,a-4,-5,16,6,ink)}
-   rect(c,-23,-69,46,19,ink);rect(c,-21,-67,42,14,cream)
-   for(let j=0;j<3;j++)for(let i=0;i<7;i++)rect(c,-15+j*13-i,-67+i*2,7,2,coral)
+   for(const a of [-17,10]){rect(c,a,-109,8,109,ink);rect(c,a+2,-108,4,105,'#efe7d8');rect(c,a-4,-5,16,6,ink)}
+   rect(c,-23,-113,46,19,ink);rect(c,-21,-111,42,14,cream)
+   for(let j=0;j<3;j++)for(let i=0;i<7;i++)rect(c,-15+j*13-i,-111+i*2,7,2,coral)
+   for(let j=0;j<2;j++)for(let i=-4;i<=4;i++){
+    const y=-83+j*17+Math.abs(i)*2
+    rect(c,i*3-3,y-2,7,10,ink)
+   }
+   for(let j=0;j<2;j++)for(let i=-4;i<=4;i++)rect(c,i*3-1,-83+j*17+Math.abs(i)*2,3,6,lime)
    c.restore()
  }
 }

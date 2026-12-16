@@ -22,17 +22,17 @@
     // Telegraph take-off with an arc. Enough space after every hurdle to land.
     function plan(){
       while(cursor<s.dist+1300){
-        const high=wave>1&&rand()<.33
-        const pair=wave>3&&rand()<.29
+        const high=wave>4&&(wave===5||rand()<.34)
+        const pair=!high&&wave>3&&rand()<.29
         if(wave%5===4){
           for(let i=0;i<7;i++)add('star',cursor+i*45,34+Math.sin(i*Math.PI/6)*114)
           cursor+=580
         }else{
           add(high?'gate':'cone',cursor)
           if(pair)add('cone',cursor+65)
-          for(let j=-2;j<=2;j++)add('star',cursor+j*42+(pair?30:0), (high?147:99)-j*j*12)
+          for(let j=-2;j<=2;j++)add('star',cursor+j*42+(pair?30:0), (high?159:99)-j*j*12)
           if(wave%4===2)add('shield',cursor+195,46)
-          cursor+=345+Math.floor(rand()*145)+(pair?80:0)
+          cursor+=(high?455:345)+Math.floor(rand()*145)+(pair?80:0)
         }
         wave++
       }
@@ -62,7 +62,7 @@
               const points=s.combo%5===0?50:10;s.bonus+=points;emit('star',{...o,points})
             }
           }else if(dx< -24&&!o.missed){s.combo=0;o.missed=true}
-        }else if(Math.abs(dx)<(o.kind==='gate'?21:15)&&s.y<(o.kind==='gate'?68:31)){
+        }else if(Math.abs(dx)<(o.kind==='gate'?21:15)&&s.y<(o.kind==='gate'?112:31)){
           o.done=true
           if(s.inv<=0){
             s.inv=1.1

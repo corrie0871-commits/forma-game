@@ -35,7 +35,7 @@ function state(s){
  }))
 }
 function share(r,report){
- const url=new URL(location.href);url.search='';url.hash='run='+r.mode+'.'+r.seed+'.'+r.score
+ const url=new URL(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname)?'https://corrie0871-commits.github.io/forma-game/':location.href);url.search='';url.hash='run='+r.mode+'.'+r.seed+'.'+r.score
  const text='我在落日疾跑拿到了 '+r.score+' 分，你能跑得更远吗？'
  const card=document.createElement('canvas');card.width=1000;card.height=800
  const c=card.getContext('2d'),A=Art
@@ -46,7 +46,7 @@ function share(r,report){
  A.track(c,1000,800,762,1,0);A.runner(c,136,760,4,1,false,0)
  A.panel(c,280,647,445,70,A.lime,16,4,4);A.label(c,'FORMA  ·  同图挑战  #'+r.seed,502,684,25)
  try{$('card').src=card.toDataURL('image/png');$('save').href=$('card').src}catch{$('save').hidden=true}
- $('result').textContent=location.protocol==='file:'?'本地文件链接仅适用于本机。':'同一条赛道，好友打开链接即可挑战。'
+ $('result').textContent='同一条赛道，好友打开链接即可挑战。'
  $('url').value=url.href
  $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(url.href);$('result').textContent='链接已复制';report('链接已复制')}
