@@ -14,7 +14,7 @@ function synth(name,n){
  try{
   if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)()
   if(audio.state==='suspended')audio.resume()
-  const melody={start:[392,523,659,784],star:[523,587,659,784,988,1046,1174,1318],hurt:[196,131],jump:[262,392],shield:[587,784,1174],finish:[523,659,784,1046],end:[494,392,330]}
+  const melody={rush:[659,830,988,1318],sky:[880,1175],start:[392,523,659,784],star:[523,587,659,784,988,1046,1174,1318],hurt:[196,131],jump:[262,392],shield:[587,784,1174],finish:[523,659,784,1046],end:[494,392,330]}
   const notes=name==='star'?[melody.star[(n-1)%8]]:melody[name]
   notes.forEach((f,i)=>{
    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.075
@@ -29,7 +29,7 @@ function state(s){
  current=s
  for(const id of ['c','d']){$(id).setAttribute('aria-pressed',String(s.mode===id));$(id).disabled=s.phase!=='home'}
  $('audio').classList.toggle('muted',!s.sound);$('audio').setAttribute('aria-label',s.sound?'关闭声音':'开启声音')
- const actionList={home:[['play','开始游戏']],run:[['pause','暂停']],help:[['help','知道了']],pause:[['play','继续跑'],['home','返回首页']],end:[['play','再跑一局'],['home','返回首页'],['share','挑战好友']]}
+ const actionList={home:[['play','开始游戏']],run:[['pause','暂停']],help:[['help','知道了']],pause:[['play','继续跑'],['home','返回首页']],end:[['play','原路再战'],['home','返回首页'],...(s.mode==='c'&&!s.challenge?[['shuffle','换赛道']]:[]),['share','挑战好友']]}
  $('alternate').replaceChildren(...actionList[s.phase].map(([a,t])=>{
   const el=document.createElement('button');el.textContent=t;el.onclick=()=>game.action(a);return el
  }))

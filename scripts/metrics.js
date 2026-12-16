@@ -5,7 +5,9 @@ function summarize(events){
  const avg=(k,field)=>{const a=rows(k).map(e=>e[field]).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
  const starts=rows('run_start'),ends=rows('run_end')
  return {starts:starts.length,ends:ends.length,completedDaily:ends.filter(e=>e.result==='finish').length,
-   restarts:Math.max(0,starts.length-1),abandoned:rows('abandon').length,meanEndSeconds:avg('run_end','seconds'),
+   sameCourseRetries:rows('replay').filter(e=>e.same).length,newCourses:rows('replay').filter(e=>!e.same).length,
+   meanRetryMs:avg('replay','delayMs'),passedMarkers:rows('passed_marker').length,
+   rushes:rows('rush').length,skyStars:rows('sky_star').length,restarts:rows('replay').length,abandoned:rows('abandon').length,meanEndSeconds:avg('run_end','seconds'),
    meanFirstStarMs:avg('first_star','ms'),meanFps:avg('run_end','fps'),firstPaintMs:avg('first_paint','ms'),
    challengeOpens:rows('challenge_open').length,challengeStarts:starts.filter(e=>e.challenge).length,
    shareIntent:rows('share_intent').length,shareActions:rows('share_action').length,

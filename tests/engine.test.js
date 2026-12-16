@@ -58,3 +58,24 @@ test('high gate requires more than the first jump apex',()=>{
  for(let j=0;j<10;j++)g.advance(.1)
  assert.equal(g.s.hp,2)
 })
+test('early second press clears the first high gate, even at a 90 ms interval',()=>{
+ const g=E.create('d',1);g.s.items=[{x:123,kind:'gate',y:0}]
+ g.jump();g.advance(.09);g.jump()
+ for(let i=0;i<10;i++)g.advance(.1)
+ assert.equal(g.s.hp,3);assert.equal(g.s.cleared,1)
+})
+test('three clean passes start a five second yellow-star magnet, then normal play resumes',()=>{
+ const g=E.create('c',1),s=g.s
+ s.items=[{x:-24,kind:'cone'},{x:-25,kind:'gate'},{x:-26,kind:'cone'},{x:5,y:180,kind:'star'},{x:6,y:184,kind:'sky'},{x:7,y:145,kind:'shield'}]
+ g.advance(1/120)
+ assert.equal(s.rush,5);assert.equal(s.rushes,1);assert.equal(s.bonus,20);assert.equal(s.sky,0);assert.equal(s.shield,0)
+ for(let i=0;i<50;i++){s.items=[];g.advance(.1)}
+ assert.equal(s.rush,0);s.items=[{kind:'star',x:s.dist+2,y:180}];g.advance(.05);assert.equal(s.stars,1)
+})
+test('optional blue stars only reward a high jump, missing one keeps the chain',()=>{
+ const g=E.create('c',1),s=g.s
+ s.items=[{kind:'sky',x:1,y:184}];s.combo=4;g.advance(.1)
+ assert.equal(s.combo,4);assert.equal(s.sky,0)
+ s.y=140;g.advance(1/120)
+ assert.equal(s.sky,1);assert.equal(s.bonus,80);assert.equal(s.charge,1)
+})

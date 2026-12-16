@@ -16,6 +16,7 @@ const sprites={
    '....kppsssssffsssssk','.....kkpfsssssssssk.','.......kkffssssssk..','........kffskkkkk...'],
   tail:['......kkkkk..','...kkkpppppk.','..kppphhhpppk','.kpppppppppkk','kpppppkkkppk.','kppppk...kk..','kpppk........','kppk.........','kpk..........','.k...........']
 }
+sprites.sky=sprites.star.map(line=>line.replace(/y/g,'b').replace(/o/g,'c'))
 const palette={k:ink,p:'#302246',h:'#67406a',w:cream,s:'#ffbb83',f:'#ec7759',y:'#ffda37',o:'#f08b15',r:'#ff5042',d:'#ba313f',c:'#3880e8',b:'#57ede9'}
 function pixel(c,id,x,y,u){
  const a=sprites[id];c.save();c.translate(Math.round(x),Math.round(y));c.scale(u,u)
@@ -127,7 +128,16 @@ function track(c,w,h,ground,u,scroll){
 }
 function item(c,o,x,y,u,t){
  let k=o.kind
- if(k==='star'||k==='shield'){
+ if(k==='sky'){
+   y+=Math.sin(t*5)*u*3
+   for(const d of [-1,1])for(let i=0;i<3;i++){
+    const w=12-i*3,l=d>0?10:-10-w
+    rect(c,x+l*u,y+(i*4-7)*u,w*u,5*u,ink)
+    rect(c,x+(l+1)*u,y+(i*4-6)*u,(w-2)*u,2*u,cream)
+   }
+   pixel(c,'sky',x-15*u,y-15*u,2*u)
+   diamond(c,x+15*u,y-16*u,4*u)
+ }else if(k==='star'||k==='shield'){
    y+=Math.sin(t*4+o.x*.03)*u*2
    const a=k==='star'?1.55:2.1
    pixel(c,k,x-(k==='star'?7.5:6.5)*u*a,y-(k==='star'?7.5:6.5)*u*a,u*a)
