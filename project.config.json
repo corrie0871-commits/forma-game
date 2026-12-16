@@ -1,0 +1,8 @@
+{
+  "description": "她形 · 落日疾跑",
+  "projectname": "forma-sunset-sprint",
+  "compileType": "game",
+  "appid": "touristappid",
+  "miniprogramRoot": "game/",
+  "setting": {"es6": true, "minified": true}
+}
