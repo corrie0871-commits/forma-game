@@ -1,0 +1,21 @@
+# 玩法与平台研究 · 2026-12-16
+
+以下链接为本轮查阅记录。平台自述、榜单快照与本游戏数据分别处理。未核实的研发成本、净利润和买量归因均留空。
+
+| 可核实信息 | 设计推断 | 本游戏待验证 |
+| --- | --- | --- |
+| [微信官方入口](https://developers.weixin.qq.com/minigame/)收录《星途》和《腾讯桌球》的历史案例。[11 月 27 日第三方畅玩榜](https://ai.xianjianwendao.com/kb/rank?date=2026-11-27&period=day&platform=wx_minigame&rank_type=most_played)列出《抓大鹅》等休闲游戏。榜单不能证明留存或利润。 | 目标应能从单个画面读懂。 | 不看帮助能否在第一处障碍前跳起？ |
+| [抖音开放平台 2026 年第 1 期](https://developer.open-douyin.com/forum/bulletin/post/698d9852a9441abeb0d4c8e0)拆解了《我来掌勺》等题材如何进入短视频场景。 | 一个有动作结果的片段更适合展示。 | 高栏二段跳与连续收星哪种片段更愿意发给朋友？ |
+| [Steam《A Game About Digging A Hole》](https://store.steampowered.com/app/3244220/A_Game_About_Digging_A_Hole/)开发者自述利用业余时间制作，围绕挖掘、出售、升级和结局展开。抓取时近期评价与整体英语评价有差距，口径不同，不能由此归因。 | 小团队可用单一动作配合短目标。 | 一分钟完成目标是否比无尽跑更容易促成第二局？ |
+| [CrazyGames 的 Space Waves](https://www.crazygames.com/game/space-waves)以一键操作穿越障碍，并提供不同难度。 | 失败时要让玩家知道下一次该如何改进。 | 用明确的双箭头提示高栏，记录碰撞位置。 |
+| [Poki 对 Blumgi 的访谈](https://poki.com/blog/developer-spotlight-blumgi-games-part-2)强调小窗口可读性和简洁操作。[Mibbon 的访谈](https://poki.com/blog/developer-spotlight-mibbon)介绍其团队转向小型 Web 作品和测试的过程。 | 首版优先在手机上看清角色和交互对象，避免制作大地图。 | 用窄屏、横屏和真人首测验证。 |
+
+小团队自述并非独立审计。平台分发、广告结算和玩家地区不同，不能外推收入。没有取得本游戏的负评样本，优先访谈失败是否突兀、星星是否遮挡、关卡是否重复。每轮先复查有变化的榜单、政策与新增反馈，再决定是否换玩法。
+
+## 微信核验清单
+
+本轮从[官方文档指引](https://developers.weixin.qq.com/minigame/)直接读取[开发指南](https://developers.weixin.qq.com/minigame/dev/guide/)、[画布](https://developers.weixin.qq.com/minigame/dev/api/render/canvas/wx.createCanvas.html)、[触摸](https://developers.weixin.qq.com/minigame/dev/api/device/touch-event/wx.onTouchStart.html)、[窗口](https://developers.weixin.qq.com/minigame/dev/api/base/system/wx.getWindowInfo.html)、[前台](https://developers.weixin.qq.com/minigame/dev/api/base/app/life-cycle/wx.onShow.html)和[本地缓存](https://developers.weixin.qq.com/minigame/dev/api/storage/wx.setStorageSync.html)。基础离线入口采用一次创建屏幕画布、触摸和前后台暂停。未取得账号专属后台权限证据。
+
+- [注册](https://developers.weixin.qq.com/minigame/introduction/guide/register.html)、[IAA 流程](https://developers.weixin.qq.com/minigame/introduction/guide/iaa.html)、[资质](https://developers.weixin.qq.com/minigame/introduction/guide/zzsh-iaa.html)、[版本审核](https://developers.weixin.qq.com/minigame/introduction/guide/bbsh.html)、[隐私](https://developers.weixin.qq.com/minigame/introduction/guide/privacy.html)。按实际主体和类目核对认证、名称、品牌授权、适龄、实名认证及防沉迷、隐私、小游戏和小程序备案。IAA 指引中英文名称、品牌合作可能涉及额外材料，虚拟支付路线要另核。当前未选择商业类别或提交审核。
+- [原生转发](https://developers.weixin.qq.com/minigame/dev/api/share/wx.shareAppMessage.html)支持 query 和 5:4 画面。Web 分享卡用 1000 × 800。原生能力待核实后只传关卡种子和目标分，朋友主动进入并开局，分享不发奖。
+- [开放数据域](https://developers.weixin.qq.com/minigame/dev/guide/open-ability/open-data.html)约束好友与群数据读取。[社交能力](https://developers.weixin.qq.com/minigame/introduction/commercialization/social-contact/capacity.html)包含有开通条件的聊天工具等。群赛、好友榜、擂台、协作、游戏圈均未启用。搜一搜、公众号、视频号、节日内容先核对实际可见入口及关联资格，再评估转化。禁止以外链替代原生审核或强制导流。
