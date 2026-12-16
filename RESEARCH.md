@@ -1,5 +1,11 @@
 # 玩法与平台研究 · 2026-12-16
 
+## 第二轮复查 · 0.2.0
+
+- [Poki 对 Web 游戏的评估重点](https://developers.poki.com/guide/what-we-look-for)涉及操作感和玩法循环，[平台试测流程](https://developers.poki.com/guide/how-testing-works)区分试玩时长和点击进入等阶段。[抖音小游戏运营指引](https://developer.open-douyin.com/docs/resource/zh-CN/mini-game/guide/minigame/operationalguidelines)介绍了内容展示和复访入口。上述资料没有提供本作的重玩率。
+- 本地证据来自同样 100 条赛道。原版以极短间隔输入第二跳时，高栏通过有困难。失败后普通经典模式切换路线，难以复练。假设是玩家看到可跨过的上次失误点时会更愿意主动再开局。验证时把自动拾取与主动起跳区分开。
+- 复核[微信工具下载](https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html)、[短音频及资源释放](https://developers.weixin.qq.com/minigame/dev/api/media/audio/wx.createInnerAudioContext.html)、[短震动](https://developers.weixin.qq.com/minigame/dev/api/device/vibrate/wx.vibrateShort.html)和[窗口变化](https://developers.weixin.qq.com/minigame/dev/api/ui/window/wx.onWindowResize.html)。游客模式用于本地验证，不推定具备正式账号权限。
+
 以下链接为本轮查阅记录。平台自述、榜单快照与本游戏数据分别处理。未核实的研发成本、净利润和买量归因均留空。
 
 | 可核实信息 | 设计推断 | 本游戏待验证 |
