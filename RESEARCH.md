@@ -1,5 +1,15 @@
 # 玩法与平台研究
 
+## 第九轮 · 2026-12-18
+
+**公开规则。** Supercell 的 [Buffies 说明](https://support.supercell.com/brawl-stars/en/articles/buffies-2.html)将伙伴与角色技能关联，并单列纯外观收藏。[任务说明](https://support.supercell.com/brawl-stars/en/articles/quests-3.html)区分赛季任务与特定活动任务，赛季任务可以跨日累计。这些资料说明具体机制，未披露这些机制单独引起的留存或收入变化。
+
+**设计判断。** 跑酷中已有跳、滑、开大三个主动输入。把伙伴绑定在成功操作上可以减少额外触控。选用固定解锁条件、免费退点和外观奖励。深渊采用隔层奇遇，同组不重复，避免额外弹窗。角色、像素形象和事件均为本项目原创。
+
+**待验证。** 小关是否足以教会玩家使用绒团，开放新伙伴是否带动再战，五秒冷却是否使星鳐仍有连击感，都需要实际玩家。自动回放仅能发现数值异常，不能验证玩家偏好。
+
+**平台。** 核对微信小游戏 [wx.setStorageSync](https://developers.weixin.qq.com/minigame/dev/api/storage/wx.setStorageSync.html)，继续用本地单键存档。没有新增登录、社交关系、广告、支付或网络传输。游客工具中的 API 模拟提示不能用作正式账号权限的证据。
+
 ## 第八轮 · 2026-12-18
 
 | 公开资料 | 设计判断 | 验证问题 |
