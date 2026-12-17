@@ -1,5 +1,13 @@
 # 玩法与平台研究
 
+## 第十一轮 · 2026-12-18
+
+**公开资料**　[任天堂计时赛介绍](https://www.nintendo.com/en-ca/gaming-systems/switch-2/featured-games/mario-kart-world/modes/)描述了个人纪录及幽灵对照。[暴雪炼狱大军机制](https://news.blizzard.com/en-us/article/24119591/slay-endless-demons-in-season-of-the-infernal-hordes)将收益与代价放在波次选择中。[Supercell 2026 年 2 月更新](https://supercell.com/brawlstars/en/blog/release-notes/release-notes-february-2026/)介绍了逐阶段强化的首领。这些资料能核对玩法，未提供可直接套用到本作的留存或营收数据。
+
+**设计推断**　跑速由赛程决定，因此用同一时刻的得分和动作回放比较表现。将风险奖励限制为一层，保留无代价补给，减少失误后连续多层被压制的情况。终极首领让手动反击和穿环分别发挥作用，避免高伤技能直接跳过机制。
+
+**待验证**　能否根据残影学会跳跃、是否愿意用护盾换高风险路线、漏环后即时重试是否减少挫败，都需要真实玩家反馈。此次检索无法读取[微信小游戏文档](https://developers.weixin.qq.com/minigame/)和[本地存储页](https://developers.weixin.qq.com/minigame/dev/api/storage/wx.setStorageSync.html)，沿用已有本机存储和游客配置。未据此确认新接口权限或正式上线资格。
+
 ## 第十轮 · 2026-12-18
 
 **已核实的公开机制。** [暴雪的装备库说明](https://news.blizzard.com/en-us/article/24167111/master-the-occult-in-season-of-witchcraft)介绍了保存和加载不同装备、技能配置的方式。[Supercell 2026 年 4 月更新](https://supercell.com/brawlstars/en/blog/release-notes/release-notes-april-2026/)介绍了分阶段首领和会改变战斗条件的场地对象。两者是机制参考，未提供适用于本游戏的留存提升或商业回报证据。
