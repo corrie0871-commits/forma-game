@@ -1,4 +1,15 @@
-# 玩法与平台研究 · 2026-12-16
+# 玩法与平台研究
+
+## 第三轮 · 2026-12-17
+
+| 可查证的机制或报道 | 设计判断与本轮实现 | 需要真人验证的问题 |
+| --- | --- | --- |
+| [Apple 的 Alto’s Odyssey 专题](https://apps.apple.com/ca/iphone/story/id1343913400)与[商店介绍](https://apps.apple.com/by/app/altos-odyssey-remastered/id1538650027)展示不同地貌、探索和挑战。 | 转场可以预告操作变化。海湾练二跳，山谷练滑铲，港湾练限高，雪境练混合。 | 玩家是否会因为看见下一段风景而重开？ |
+| [Halfbrick 的玩家访谈](https://www.halfbrick.com/blog/community-spotlight-john-haasl)记录 Jetpack Joyride 玩家追逐个人纪录、任务与徽章。[近期的操控更新](https://www.halfbrick.com/blog/a-whole-new-way-to-race-in-jetpack-joyride-racing)来自独立的竞速作品。 | 给短局和长线各一个目标。分局收集解锁外观，高手可单圈全收。单个访谈不代表玩家总体。 | 玩家更关心四章、升级，还是超过上局？ |
+| [Steam 的 BIT.TRIP RERUNNER](https://store.steampowered.com/app/2222540/BITTRIP_RERUNNER/)将动作与障碍节奏结合。[Poki 的 Subway Surfers](https://poki.com/en/g/subway-surfers)列出日常收集和角色解锁。 | 障碍用不同形状和箭头区分。首遇单独展示，再混排。日赛按同一种子比较，永久跑服不提供能力优势。 | 窄屏是否来得及读懂红门和蓝门？ |
+| [CrazyGames 的 Electron Dash](https://www.crazygames.com/game/electron-dash)展示高速跑跳与避障。[抖音小游戏信息规范](https://developer.open-douyin.com/docs/resource/zh-CN/mini-game/operation1/norms/game-info-audit)涉及题材、画风和玩法描述。 | 保留清楚的跑者轮廓，使用实际运行截图。微信沿用[官方小游戏入口](https://developers.weixin.qq.com/minigame/)所列平台能力，本轮在游客工具里仅验证离线玩法。 | 最后 20 秒是否因为提示遮挡而误判？ |
+
+仅借鉴玩法模式。没有使用参考作品的角色、地图、美术、音效或代码。上述材料没有提供可比较的开发成本、留存、付费或负面评价样本。本轮难度证据见 [测试](TEST.md)，不从脚本推算玩家通过率。
 
 ## 第二轮复查 · 0.2.0
 
