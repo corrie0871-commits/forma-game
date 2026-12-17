@@ -37,8 +37,8 @@ test('draft freezes time, inputs and energy. Duplicate and invalid selections ha
  }
  assert.ok(g.s.evolved&&g.s.overdrive);assert.equal(g.s.energy,100)
 })
-test('all 27 family paths can win for all four runners and each level without firing the ultimate',()=>{
- for(let i=0;i<27;i++)for(let hero=0;hero<4;hero++)for(const xp of E.ranks){
+test('all 27 family paths can win for all runners and each level without firing the ultimate',()=>{
+ for(let i=0;i<27;i++)for(let hero=0;hero<E.heroes.length;hero++)for(const xp of E.ranks){
   const path=[i%3,Math.floor(i/3)%3,Math.floor(i/9)],g=play(3331+i*762831,hero,xp)
   const s=run(g,38,path,[30,60,120][i%3])
   assert.ok(s.won);assert.equal(s.hp,3);assert.equal(s.defeats,1)
@@ -87,7 +87,7 @@ test('streak only follows completed expeditions, defeat resets the chain, earned
  assert.equal(E.awards(win,p).outfit,'')
 })
 test('dragon balance sample uses the same course, deck family and cast rule across heroes',()=>{
- for(let hero=0;hero<4;hero++){
+ for(let hero=0;hero<E.heroes.length;hero++){
   let wins=0,seconds=0,score=0
   for(let i=0;i<60;i++){
    const s=run(play(123771*i+77,hero,300),38,Array(3).fill(i%3),30,true)
@@ -96,4 +96,12 @@ test('dragon balance sample uses the same course, deck family and cast rule acro
   assert.equal(wins,60)
   console.log(E.heroes[hero].name,'defeat seconds',(seconds/60).toFixed(2),'mean score',Math.round(score/60))
  }
+})
+test('moon evolution attracts stars and doubles a counter only after manual armor break',()=>{
+ const g=play(401,4,300)
+ run(g,18.2,[1,1,1]);assert.equal(g.s.evolved,true)
+ assert.ok(g.cast());assert.ok(g.s.magnet>0)
+ run(g,20.3);assert.equal(g.s.boss.armor,1);assert.equal(g.s.boss.hp,9)
+ run(g,21.7);assert.equal(g.s.boss.armor,0);assert.equal(g.s.boss.hp,8)
+ run(g,23.1);assert.equal(g.s.boss.hp,6)
 })

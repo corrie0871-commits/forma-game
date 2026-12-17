@@ -97,9 +97,19 @@ test('locked heroes and malformed profiles cannot skip costs or reset valid olde
  const {g,save}=build({v:1,kit:5,medals:15,training:[-2,'300',0,null],crystals:-100,hero:3,best:919})
  const stats=g.inspect().stats
  assert.equal(stats.hero,0);assert.equal(stats.best,919);assert.equal(stats.kit,5);assert.equal(stats.crystals,0)
- assert.deepEqual(stats.training,[0,0,0,0])
+ assert.deepEqual(stats.training,[0,0,0,0,0])
  g.action('crew');g.action('hero3');assert.equal(save(),undefined)
  const owned=build({...stats,crystals:40})
  owned.g.action('crew');owned.g.action('hero2');assert.equal(owned.save().hero,2)
  assert.equal(build(owned.save()).g.inspect().stats.hero,2);assert.equal(owned.save().crystals,40)
+})
+test('old profiles retain training and cannot jump ahead or equip locked adventure items',()=>{
+ const {g,state}=build({v:1,hero:4,crystals:500,training:[10,20,30,40],voyage:{marks:[1,0,3],gear:5,claims:-1}})
+ const p=g.inspect().stats
+ assert.equal(p.hero,0);assert.deepEqual(p.training,[10,20,30,40,0])
+ assert.equal(p.voyage.gear,-1);assert.equal(E.V.frontier(p.voyage),1)
+ g.action('map');g.action('node11');g.action('enter');assert.equal(state().phase,'map')
+ g.action('moon');g.action('hero4');assert.equal(p.hero,0)
+ g.action('gear');g.action('item5');g.action('wear');assert.equal(p.voyage.gear,-1)
+ g.action('quests');g.action('go0');assert.equal(state().phase,'run')
 })

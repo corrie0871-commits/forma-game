@@ -42,7 +42,7 @@ function secret(hero,training,seed,limit=3,hz=60){
  return g.s
 }
 test('all secret routes work at every skill rank at 30, 60 and 120 Hz',()=>{
- for(let hero=0;hero<4;hero++)for(const xp of E.ranks)for(const seed of [1,890,1922])for(const hz of [30,60,120]){
+ for(let hero=0;hero<E.heroes.length;hero++)for(const xp of E.ranks)for(const seed of [1,890,1922])for(const hz of [30,60,120]){
   const s=secret(hero,xp,seed,3,hz)
   assert.equal(s.seals,3);assert.equal(s.won,true);assert.equal(s.hp,3)
  }

@@ -47,7 +47,7 @@ test('first-win rewards are unique, unlocks automatic, and only the active runne
 })
 test('daily runs use identical rules and score across all heroes and tiers',()=>{
  const baseline=run('',0,0,41,'d').s
- for(let i=0;i<4;i++)for(const xp of [0,90,300]){
+ for(let i=0;i<E.heroes.length;i++)for(const xp of [0,90,300]){
   const {s}=run('',i,xp,41,'d')
   assert.equal(s.ability,0);assert.equal(s.score,baseline.score);assert.equal(s.defeats,2)
  }
