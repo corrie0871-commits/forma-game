@@ -1,5 +1,13 @@
 # 玩法与平台研究
 
+## 第十轮 · 2026-12-18
+
+**已核实的公开机制。** [暴雪的装备库说明](https://news.blizzard.com/en-us/article/24167111/master-the-occult-in-season-of-witchcraft)介绍了保存和加载不同装备、技能配置的方式。[Supercell 2026 年 4 月更新](https://supercell.com/brawlstars/en/blog/release-notes/release-notes-april-2026/)介绍了分阶段首领和会改变战斗条件的场地对象。两者是机制参考，未提供适用于本游戏的留存提升或商业回报证据。
+
+**本轮取舍。** 用三个槽保存整队配置，首件自动穿戴，后续收集不替换正在使用的词条。让既有跳跃、滑铲和穿环参与首领反击，复用大招按键，避免再占一个手机触控区。独立生成掉落，不改变赛道随机数。视觉、音效与路线为本项目自制。
+
+**待验证。** 把合体留给破甲窗口是否比满能量就释放更有吸引力，穿环能否成为玩家愿意练习的技巧，以及不重复掉落是否提升再战意愿，都需要玩家测试。微信继续依照[本地存储接口](https://developers.weixin.qq.com/minigame/dev/api/storage/wx.setStorageSync.html)保存进度，无新增账号或付费接口。
+
 ## 第九轮 · 2026-12-18
 
 **公开规则。** Supercell 的 [Buffies 说明](https://support.supercell.com/brawl-stars/en/articles/buffies-2.html)将伙伴与角色技能关联，并单列纯外观收藏。[任务说明](https://support.supercell.com/brawl-stars/en/articles/quests-3.html)区分赛季任务与特定活动任务，赛季任务可以跨日累计。这些资料说明具体机制，未披露这些机制单独引起的留存或收入变化。
