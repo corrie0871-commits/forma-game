@@ -1,5 +1,17 @@
 # 指标与实验
 
+## 0.8.0 · 长期挑战
+
+新增本机会话事件 abyss_floor、abyss_boon、depth_end、forge、suit_equip、suit_trigger、suit_glow，run_start 携带 route 和 suit。脚本新增 abyssStarts、abyssFloors、weeklyWins、islandWins、suitsForged。层奖励按 abyss_floor.earned 累加，周战和岛屿按 depth_end.dust 累加，避免重复计算。浏览器追踪只保留最近 600 条，长局会覆盖开局记录。微信游客版不上传事件。
+
+| 假设 | 验证 | 回滚 |
+| --- | --- | --- |
+| 每层入库让玩家愿意继续 | 以首次过层为分母，记录继续、营地结算和下一层失败，分普通层与精英层查看 | 仅调整下一层奖励或精英间距，不扣已发星砂 |
+| 套装创造不同打法 | 同角色同关比较各套装使用比例、干净越障率和得分。记录玩家第一次合成前打了几局 | 单独修改触发间隔，保留合成状态和装饰 |
+| 三档周目标带来重复挑战 | 观察半血未胜后的重试、首胜后的无碰撞重试。用自愿日记核实次周回访 | 下调护甲数量或替换招式顺序，保持当周领奖掩码 |
+
+版本异常时可先隐藏星渊入口，保留 depth 存档字段。直接使用旧版写档会丢弃新增字段。当前没有跨日身份、真实玩家留存、联机贡献或收入数据。
+
 ## 0.7.0 · 从首关到次日悬赏
 
 浏览器会话在本地内存保存事件。`run_start` 的 trial 为 chapter 时，chapter 取 0–11。`chapter_end` 记录 won、mark、better 和 gear。`bounty_start` 记录目标键，`bounty_claim` 记录奖励与累计次数。装备和角色事件为 `relic_unlock`、`relic_equip`、`hero_unlock` 和 `hero_select`。用 `node scripts/metrics.js trace trace.json` 查看冒险开局、胜局、新增星数、领取与装备次数。未采集跨日身份，无真实留存或收入数据。

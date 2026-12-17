@@ -1,5 +1,15 @@
 # 玩法与平台研究
 
+## 第八轮 · 2026-12-18
+
+| 公开资料 | 设计判断 | 验证问题 |
+| --- | --- | --- |
+| [Supercell 模式说明](https://support.supercell.com/brawl-stars/en/articles/game-modes-14.html)列出轮换规则和逐段提高难度的首领挑战。[事件修饰规则](https://support.supercell.com/brawl-stars/en/articles/event-modifiers-13.html)说明活动可改变战斗条件。 | 同周固定招式，跨周改护甲分布与招式顺序，分半血、首胜和无碰撞三档。 | 同一周的第二次开局是否发生在首胜后？ |
+| [Dead Cells 官方开发日志](https://store.steampowered.com/news/posts/?appids=588650&enddate=1668508475&feed=steam_community_announcements)记录了 Boss Rush 对前置解锁和入口的调整。 | 让深渊和周战开局即玩，秘岛提供明确的主线条件，避免玩家反复点锁。 | 不看说明的玩家能否自己找到两条支线？ |
+| 微信官方[本机读取](https://developers.weixin.qq.com/minigame/dev/api/storage/wx.getStorageSync.html)与[本机写入](https://developers.weixin.qq.com/minigame/dev/api/storage/wx.setStorageSync.html)页面已复核。 | 游客端沿用存储接口。每层写入已获得的资源，营地结束整局时再结算经验。 | 后台中断、存储失败和不同真机性能待验证。 |
+
+公开设计和开发日志只能说明机制存在。没有取得同期微信、抖音、Poki 或 CrazyGames 可比的付费、获客及留存数据。现有跨平台对照见早期记录。本轮的角色、星鲸、群岛、套装和节奏表均用项目原有绘制体系和独立规则实现。
+
 ## 第七轮 · 2026-12-17
 
 | 公开可核对的机制 | 设计推断与本轮选择 | 需要试玩确认 |
