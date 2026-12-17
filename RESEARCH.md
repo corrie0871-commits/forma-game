@@ -1,5 +1,16 @@
 # 玩法与平台研究
 
+## 第七轮 · 2026-12-17
+
+| 公开可核对的机制 | 设计推断与本轮选择 | 需要试玩确认 |
+| --- | --- | --- |
+| [Poki 上的 Roper](https://poki.com/en/g/roper) 用简单输入和关卡收集目标组织跑酷。 | 将收集、无碰撞拆成可选星，降低第一次通过的门槛。 | 只拿一星后是前进还是立即补星？ |
+| [Run 3](https://poki.com/en/g/run-3) 通过不同路面改变跳跃节奏，并提供可解锁角色。 | 每章先练一种动作，再穿插旧动作。隐藏角色奖励熟练度，技能依赖玩家自己闪避。 | 3-3 的断连是否容易理解？朔月是否挤掉原有角色？ |
+| [Supercell 任务说明](https://support.supercell.com/brawl-stars/en/articles/quests-3.html) 介绍每日任务、进度奖励与任务更换。 | 三个不同难度的任务指向可玩关卡，长期奖励按领取总数累计。暂不做换任务和付费进度。 | 哪种任务跳过率高？领到沙漏后是否还会回来？ |
+| 复核了[微信小游戏指引](https://developers.weixin.qq.com/minigame/)和本地存储的[读取](https://developers.weixin.qq.com/minigame/dev/api/storage/wx.getStorageSync.html)、[写入](https://developers.weixin.qq.com/minigame/dev/api/storage/wx.setStorageSync.html)。 | 复用现有读写接口，游客也可离线游玩。 | 换机、清除存储和本地时钟变动会影响进度，正式服若做可交易奖励须另行验证。 |
+
+本轮参考的是公开玩法说明。没有获得可比的当期微信、抖音或海外用户数据，无法据此判断近期排名、留存提升或营收。既有跨平台调研见前几轮。地图、角色、装备和关卡由本项目自行绘制和编排。
+
 ## 第六轮 · 2026-12-17
 
 | 可核对的公开设计 | 本轮推断与应用 | 待验证 |

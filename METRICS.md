@@ -1,5 +1,17 @@
 # 指标与实验
 
+## 0.7.0 · 从首关到次日悬赏
+
+浏览器会话在本地内存保存事件。`run_start` 的 trial 为 chapter 时，chapter 取 0–11。`chapter_end` 记录 won、mark、better 和 gear。`bounty_start` 记录目标键，`bounty_claim` 记录奖励与累计次数。装备和角色事件为 `relic_unlock`、`relic_equip`、`hero_unlock` 和 `hero_select`。用 `node scripts/metrics.js trace trace.json` 查看冒险开局、胜局、新增星数、领取与装备次数。未采集跨日身份，无真实留存或收入数据。
+
+| 假设 | 验证口径 | 调整或回滚 |
+| --- | --- | --- |
+| 关卡目标让玩家更愿意再跑一次 | 观察首次 1-1 结算后 60 秒内下一次开局，区分重试和前进。按关统计胜局数 / 开局数，另记中途退出 | 如 1-3 或 3-3 明显掉队，单独放宽目标并保留最佳星 |
+| 单件装备能产生不同选择 | 对照同关同角色的装备使用、碰撞、获得三星和重玩次数。自动回放只检查可达性 | 如一种装备长期占优，先调该件触发条件，不回收收藏 |
+| 悬赏给次日回访一个明确目的 | 经同意的试玩日记记录首日领取、次日实际回来与第六份后回访。区分看到、点击、完成、领取 | 若玩家只感到额外负担，减少目标量或缩短路径，保留累计领取记录 |
+
+发布异常可先停用地图入口，保留 voyage 读写和已有奖励。回退整版到 0.6 会在旧客户端再次保存时丢失新字段，应先备份存档或做兼容修复。
+
 ## 0.6.0 · 远征组合与连续通关
 
 在浏览器本地记录 draft、pick、evolve、armor_break、dragon_rage、rare_outfit。run_end 附 picks、evolved、streak。运行 `node scripts/metrics.js trace trace.json` 可看 dragonStarts、dragonWins、draftPicks、evolutions 和 rareOutfits。没有远程收集。单次会话的事件上限为 600 条，无法推算人群留存。
