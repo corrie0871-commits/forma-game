@@ -1,13 +1,13 @@
 ;(function(root){
 function mount(env,E,A){
- const V=E.V
+ const V=E.V,D=E.D
  const {c,bay}=env,{rect,panel,label,diamond,pixel,runner,title,track,item,ink,cream,lime,sun,coral}=A
  let W,H,u,ground,playerX,small,buttons=[],phase='home',game,mode='c',clock=0,last=0,particles=[],feedback='',until=0
  let challenge=E.parseLink(env.hash||''),record=false,endAt=0,helpFrom,frames=0,seconds=0,day=E.daily()
  let previous=null,oldBest=0,passed=false,trail=[],nextMessage=0,attempt=0
  let practice=-1,gain=0,before=1,unlocked=false,baseU=1,selected=0
  let trial='',bounty=false,reward=null,guestHero=-1
- let stats={v:1,voyage:V.load(null,day),hero:0,crystals:0,training:[0,0,0,0,0],wins:0,streak:0,bestStreak:0,records:{chapter:0,rings:0,duel:0,secret:0,dragon:0},xp:0,medals:0,kit:0,best:0,day:'',today:0,runs:0,sound:true}
+ let stats={v:1,depth:D.load(null,day),voyage:V.load(null,day),hero:0,crystals:0,training:[0,0,0,0,0],wins:0,streak:0,bestStreak:0,records:{chapter:0,rings:0,duel:0,secret:0,dragon:0},xp:0,medals:0,kit:0,best:0,day:'',today:0,runs:0,sound:true}
  try{const data=env.load();if(data&&data.v===1){
   for(const k of ['best','today','runs','xp','crystals'])if(Number.isSafeInteger(data[k])&&data[k]>=0)stats[k]=data[k]
   if(Number.isInteger(data.medals)&&data.medals>=0&&data.medals<=15)stats.medals=data.medals
@@ -15,19 +15,23 @@ function mount(env,E,A){
   stats.bestStreak=safe(data.bestStreak)
   stats.streak=Math.min(stats.bestStreak,safe(data.streak))
   if(Number.isInteger(data.kit)&&data.kit>=0&&data.kit<E.kits.length&&E.owns(stats,data.kit))stats.kit=data.kit
-  stats.voyage=V.load(data.voyage,day)
+  stats.voyage=V.load(data.voyage,day);stats.depth=D.load(data.depth,day)
   stats.hero=data.hero===4&&V.moon(stats.voyage)?4:E.heroes[safe(data.hero)]?.cost<=stats.crystals?safe(data.hero):0
   stats.training=stats.training.map((_,i)=>safe(data.training?.[i]))
   stats.wins=safe(data.wins)&15
   for(const k of Object.keys(E.trials))stats.records[k]=safe(data.records?.[k])
   stats.day=String(data.day);stats.sound=data.sound!==false
  }}catch{}
- const v=stats.voyage,pages=['map','gear','quests','moon']
+ const v=stats.voyage,d=stats.depth,deepPages=['depth','forge','isles','boons'],pages=['map','gear','quests','moon',...deepPages.slice(0,3)]
+ let route=0,recipe=Math.max(0,d.suit),pulse=-10
+ const loadout=()=>d.suit>=0?D.sets[d.suit][0]:v.gear>=0?V.relics[v.gear][0]:'未装备'
+ const routeOpen=i=>D.unlocked(v,d,i)
+ const backTo=()=>phase==='depth'?'map':'depth'
  let node=Math.min(V.frontier(v),11),piece=Math.max(0,v.gear),checked=0
  if(challenge)mode=challenge.mode
  const event=(name,detail={})=>env.event(name,{mode,practice,trial,chapter:trial==='chapter'?node:-1,hero:guestHero<0?stats.hero:guestHero,...detail})
  function persist(){try{env.save(stats)}catch{event('storage_error')}}
- function state(){buttons=[];env.state({phase,mode,trial,node,bounty,tasks:phase==='quests'?V.quests(v.day).map((q,i)=>[q.title,v.paid&(1<<i)?'':V.ready(v,i)?'claim':'go']):[],unlocked:V.frontier(v),moon:V.moon(v),canNext:game?.s.won&&node<11,choices:game?.s.choices,sound:stats.sound,challenge,skills:game?.s.skills,secret:!!(stats.wins&2),practice:practice>=0})}
+ function state(){buttons=[];env.state({phase,mode,trial,node,bounty,route,recipe,canIsland:routeOpen(route),tasks:phase==='quests'?V.quests(v.day).map((q,i)=>[q.title,v.paid&(1<<i)?'':V.ready(v,i)?'claim':'go']):[],unlocked:V.frontier(v),moon:V.moon(v),canNext:game?.s.won&&node<11,choices:game?.s.choices,sound:stats.sound,challenge,skills:game?.s.skills,secret:!!(stats.wins&2),practice:practice>=0})}
  function announce(text){feedback=text;until=clock+1.15;env.say(text)}
  function sound(name,n){if(stats.sound)env.audio(name,n)}
  function best(){if(trial)return stats.records[trial];return mode==='c'?stats.best:stats.day===String(game?.s.seed||challenge?.seed||day)?stats.today:0}
@@ -37,6 +41,12 @@ function mount(env,E,A){
  }
  function notify(type,d){
   const s=game.s
+  if(type==='floor'){
+    const amount=D.bank(stats.depth,s);persist();sound('victory');env.vibrate()
+    phase='boons';until=0;event('abyss_floor',{floor:d,earned:amount,clean:s.impacts===s.floorHits,score:s.score});state()
+  }
+  if(type==='boon'){event('abyss_boon',{id:d});sound('sky')}
+  if(type==='set'){pulse=clock;sound('shield');event('suit_trigger',{id:d});burst(0,s.y+30,D.sets[d][5],18)}
   if(type==='draft'){phase='draft';until=0;event('draft',{round:s.picks.length+1,options:[...s.choices]});state()}
   if(type==='pick'){sound('sky');event('pick',{card:d,round:s.picks.length,overdrive:s.overdrive,rainbow:s.rainbow})}
   if(type==='evolve'){sound('victory');env.vibrate();burst(0,s.y+28,E.heroes[d].color,30);event('evolve',{round:s.picks.length});env.say(E.evolutions[d][0])}
@@ -91,7 +101,10 @@ function mount(env,E,A){
     oldBest=s.practice?0:best();record=s.score>oldBest
     before=E.level(stats.xp)
     unlocked=stats.medals!==15&&(stats.medals|s.medals)===15
+    const accessible=s.level&&D.routes.map((r,i)=>routeOpen(i))
     reward=E.awards(s,stats,E.daily());gain=reward.xp
+    if(accessible)reward.route=D.routes.findIndex((r,i)=>!accessible[i]&&routeOpen(i))
+    if(s.deep)event('depth_end',{route:s.route,week:s.week?.id,won:s.won,floors:s.floors,dust:reward.deep.dust,score:s.score})
     if(s.level){
       event('chapter_end',{mark:reward.voyage.mark,better:reward.voyage.better,won:s.won,gear:s.gear})
       if(reward.voyage.newRelics.length)event('relic_unlock',{count:V.gearCount(v)})
@@ -115,13 +128,14 @@ function mount(env,E,A){
    const lastRun=phase==='end'?game.s:null
    const retry=lastRun&&!fresh
    let seed=retry?lastRun.seed:challenge?.seed||(mode==='d'&&!trial?Number(day):1+Math.floor(Math.random()*4294967294))
+   if(trial==='weekly')seed=D.week(day).seed
    if(fresh&&lastRun&&seed===lastRun.seed)seed=seed%4294967294+1
    previous=retry?{score:lastRun.score,dist:lastRun.dist,crash:!lastRun.hp}:null
    if(lastRun)event('replay',{same:!!retry,delayMs:Math.round((clock-endAt)*1000),score:lastRun.score})
    attempt=retry?attempt+1:1;passed=false;trail=[];nextMessage=0
    const hero=guestHero<0?stats.hero:guestHero
-   env.loadScenes?.();game=E.create(mode,seed,notify,practice,{trial,hero,chapter:node,gear:v.gear,training:stats.training[hero]});phase=game.s.choices?'draft':'run';particles=[];until=0;frames=seconds=last=0
-   sound('start');event('run_start',{seed,tryHero:guestHero>=0,attempt,challenge:!!challenge,first:stats.runs===0});if(game.s.choices)notify('draft');else state()
+   env.loadScenes?.();game=E.create(mode,seed,notify,practice,{trial,hero,chapter:node,gear:v.gear,day,route,suit:d.suit,training:stats.training[hero]});phase=game.s.choices?'draft':'run';particles=[];until=0;frames=seconds=last=0
+   sound('start');event('run_start',{seed,route,suit:game.s.suit,tryHero:guestHero>=0,attempt,challenge:!!challenge,first:stats.runs===0});if(game.s.choices)notify('draft');else state()
  }
  function pause(){if(phase==='run'){phase='pause';state();event('pause')}}
  function resume(){phase='run';last=0;state()}
@@ -136,12 +150,35 @@ function mount(env,E,A){
    }else if(phase==='home'||phase==='crew'){
      node=Math.min(V.frontier(v),11);piece=Math.max(0,v.gear)
    }
-   V.reset(v,E.daily());phase=a;until=0;state();event('menu',{page:a});return
+   V.reset(v,E.daily());D.rollover(d,E.daily())
+   if(a==='forge'&&phase!=='forge')recipe=Math.max(0,d.suit)
+   if(a==='isles'&&phase!=='isles')route=reward?.route>=0&&!(d.islands&(1<<reward.route))?reward.route:[0,1,2].find(i=>routeOpen(i)&&!(d.islands&(1<<i)))??([2,1,0].find(routeOpen)??0)
+   phase=a;until=0;state();event('menu',{page:a});return
   }
   if(pages.includes(phase)&&['back','pause'].includes(a)){
    if(phase==='map')home()
-   else action('map')
+   else action(deepPages.includes(phase)?backTo():'map')
    return
+  }
+  if(phase==='boons'&&a==='leave'){game.leave();return}
+  if(phase==='isles'&&a==='prevPath'){route=d.islands&1?1:0;state();return}
+  if(phase==='isles'&&/^path[0-2]$/.test(a)){route=+a.slice(-1);state();return}
+  if(phase==='depth'&&['weekly','abyss'].includes(a)||phase==='isles'&&a==='rift'&&routeOpen(route)){
+    challenge=null;env.clearHash();trial=a;start();return
+  }
+  if(phase==='forge'){
+    if(/^recipe[0-4]$/.test(a)){recipe=+a.slice(-1);state();return}
+    if(a==='shine'&&D.shine(d,recipe)){
+      pulse=clock;sound('victory');event('suit_glow',{recipe});persist();state();return
+    }
+    if(a==='make'){
+      const old=d.made
+      if(D.forge(d,v,V,recipe)){
+        pulse=clock;sound(old===d.made?'shield':'victory');persist()
+        event(old===d.made?'suit_equip':'forge',{recipe,active:d.suit,dust:d.dust});state()
+      }
+      return
+    }
   }
   if(phase==='map'){
    const open=V.frontier(v)
@@ -154,7 +191,7 @@ function mount(env,E,A){
   if(phase==='gear'){
    if(/^item[0-5]$/.test(a)){piece=+a.slice(-1);state();return}
    if(a==='wear'&&V.owns(v,piece)){
-     v.gear=piece===v.gear?-1:piece;persist();sound('shield');event('relic_equip',{gear:v.gear});state();return
+     v.gear=piece===v.gear&&d.suit<0?-1:piece;d.suit=-1;persist();sound('shield');event('relic_equip',{gear:v.gear});state();return
    }
   }
   if(phase==='quests'&&/^go[0-2]$/.test(a)){
@@ -181,7 +218,7 @@ function mount(env,E,A){
   if(phase==='end'&&trial==='chapter'&&game.s.won&&node<11&&a==='next'&&clock-endAt>.18){
     node++;phase='map';start();return
   }
-  if(phase==='draft'&&/^pick[0-2]$/.test(a)){
+  if((phase==='draft'||phase==='boons')&&/^pick[0-2]$/.test(a)){
     if(game.pick(+a.slice(-1))){
       phase='run';last=0;until=0;state()
     }
@@ -236,7 +273,7 @@ function mount(env,E,A){
   }
   if(a==='shuffle'&&phase==='end'&&!trial&&mode==='c'&&practice<0&&!challenge&&clock-endAt>.18){start(true);return}
   if(a!=='play')return
-  if(phase==='home'||(phase==='end'&&clock-endAt>.18))start(phase==='end'&&trial==='dragon')
+  if(phase==='home'||(phase==='end'&&clock-endAt>.18))start(phase==='end'&&['dragon','abyss'].includes(trial))
   else if(phase==='run')game.jump()
   else if(phase==='pause')resume()
   else if(phase==='help')action('help')
@@ -270,7 +307,8 @@ function mount(env,E,A){
     if(bg.width&&(bg!==bay||env.ready()))c.drawImage(bg,dx,Math.min(0,bh-bw/2)*.58,bw,bw/2)
   }
   rect(c,0,0,W,H,'#50c1f6')
-  if(s?.level?.boss===2||s?.trial==='dragon'&&s.stage===3)A.shrine(c,W,ground,env.still?0:s.time,s.boss?.phase===2)
+  if(s?.deep)A.deepSky(c,W,ground,env.still?0:s.time,s.week?.type??s.stage)
+  else if(s?.level?.boss===2||s?.trial==='dragon'&&s.stage===3)A.shrine(c,W,ground,env.still?0:s.time,s.boss?.phase===2)
   else if(s?.trial==='secret')A.eclipse(c,W,ground,env.still?0:s.elapsed)
   else{
   const age=s?.trial?s.elapsed-(s.trial==='dragon'?9:11):s?s.time%60-E.marks[area]:0
@@ -352,6 +390,14 @@ function mount(env,E,A){
   const scale=home?u*1.59:u*1.09,px=home?W*(small?.16:.194):playerX,py=ground-(s?.y||0)*u
   rect(c,px-scale*16,ground,scale*30,3*u,'#9b5954')
   if(home)for(let i=0;i<3;i++)rect(c,px-(27+(i%2)*6)*scale,py-(8+i*5)*scale,(5+i*2)*scale,2*u,cream)
+  if(s?.suit>=0&&d.glow&(1<<s.suit)){
+    const color=D.sets[s.suit][5],t=env.still?0:s.time
+    for(let j=0;j<9;j++){
+      const f=(j/9+t*1.25)%1
+      diamond(c,px-(7+f*48)*u,py-(24+8*Math.sin(j+t*4))*u,(5-3*f)*u,j%2?color:cream)
+    }
+    A.crown(c,px,py-(s.slide>0?35:63)*u,.72*u)
+  }
   if(s?.rush>0&&!env.still){
    const colors=['#24e7ff','#fcf6b5','#ffd32a','#fd787b']
    for(let i=0;i<trail.length;i++){
@@ -414,6 +460,10 @@ function mount(env,E,A){
      panel(c,cx-69,sy-12,138,24,cream,7,2,2);label(c,text,cx,sy,12)
    }
   }
+  if(!challenge){
+    const x=small?(env.native?W/2:W-77):left,y=small?(env.native?at+row*2+1:28):at+row*2+2
+    if(!env.native||y<ground-32)button('depth','星渊探险  ›',x,y,small?120:compact?128:166,small?31:bh,'#ffc578',false,small?14:16)
+  }
   if(env.native){
    label(c,'轻点跳跃 · 再点二段跳 · 红门按 ↓ 滑铲',W/2,H-27,14,ink)
    button('help','玩法',W-49,Math.min(104,H*.105+23),69,35,cream,false,15)
@@ -463,8 +513,14 @@ function mount(env,E,A){
     if(H>260){
     panel(c,sx-65,top+54,130,46,cream,8,2,2)
     if(s.trial){
+      if(s.deep){
+        const l=s.island
+        label(c,l?l.name:s.week?'本周 · '+s.week.name:(s.elite?'精英':'深渊')+' · 第 '+(s.floors+1)+' 层',sx,top+67,14)
+        label(c,l?(l.key==='rings'?'穿环 ':'蓝门 ')+s[l.key]+' / '+l.goal:s.week?'每周世界首领':'星砂 +'+s.earned+(s.boon===4?' · 无碰撞':s.boon===5?' · '+(s.stars-s.floorStars)+'/22':''),sx,top+87,13,'#983947')
+      }else{
       label(c,s.level?s.level.code+' '+s.level.name:s.trial==='rings'?(s.rings>=9?'已达标':'还差 '+(9-s.rings)+' 环'):E.trials[s.trial].name,sx,top+67,14)
       label(c,s.level?V.goalText(s.level,s):s.trial==='dragon'?(s.rainbow?'三色 · 分数 ×1.25':s.evolved?(s.overdrive?'超载 · ':'进化 · ')+E.evolutions[s.hero][0]:s.picks.map(id=>E.perks[id][0]).join(' + ')):s.trial==='secret'?'点亮 '+s.seals+' / 3 · 需 2 门':s.trial==='duel'?'击退 '+s.defeats+' / 2':'每 3 环 +1 星晶',sx,top+87,13,'#983947')
+      }
     }else{
     label(c,(s.practice?'试跑 · ':'第'+s.lap+'圈 · ')+E.areas[s.stage],sx,top+67,13)
     for(let i=0;i<4;i++)A.crest(c,sx+(i-1.5)*27,top+87,.68,i,s.lapMask&(1<<i))
@@ -487,6 +543,12 @@ function mount(env,E,A){
     }
     if(s.skills&&!(s.trial==='dragon'&&s.victory))ultimate(s,top,tight)
     if(fight)battle(s,top,tight)
+    if(!tight&&s.suit>=0&&(!fight||!small)&&H>410&&!s.active){
+      const x=small?W/2:pad+78*k,y=small?top+132:top+155
+      const set=D.sets[s.suit],active=clock-pulse<1
+      panel(c,x-69,y-14,138,28,active?set[5]:ink,7,2,1)
+      label(c,set[0]+(active?' · 触发！':s.extraTime?' · 已蓄力':''),x,y,14,active?ink:cream)
+    }
     if(!s.boss&&!s.trial&&!tight&&s.skills&&H>490&&!(small&&previous)){
       const h=E.heroes[s.hero]
       const n=[s.lapClears,s.stars,s.slides,s.counters,s.cleared][s.hero]
@@ -504,7 +566,7 @@ function mount(env,E,A){
     panel(c,x,y,44,42,cream,10,2.5,3);rect(c,x+14,y+12,6,18,ink);rect(c,x+24,y+12,6,18,ink)
     buttons.push({x:x-4,y:y-4,w:52,h:52,a:'pause'})
     if((s.trial||s.practice||mode==='d'||challenge)&&!(s.trial==='dragon'&&s.victory)){
-      const text=s.trial?Math.ceil(Math.max(0,(s.level?.duration||E.trials[trial].duration)-s.elapsed))+' s':s.practice||mode==='d'?Math.ceil(Math.max(0,(s.practice?E.marks[practice+1]:60)-s.time))+' s':'目标 '+challenge.target
+      const text=s.trial?Math.ceil(Math.max(0,(s.until||s.island?.duration||s.level?.duration||E.trials[trial].duration)-s.elapsed))+' s':s.practice||mode==='d'?Math.ceil(Math.max(0,(s.practice?E.marks[practice+1]:60)-s.time))+' s':'目标 '+challenge.target
       const w=Math.min(88,x-pad-157*k-13);panel(c,x-w-8,y,w,40,cream,9,2.5,3);label(c,text,x-8-w/2,y+21,text.length>7?11:14)
     }
    }
@@ -533,7 +595,8 @@ function mount(env,E,A){
    button('home','返回首页',0,96,238,44,cream)
   }else{
    const s=game.s
-   if(s.level)levelEnd(s,center)
+   if(s.deep)depthEnd(s,center)
+   else if(s.level)levelEnd(s,center)
    else{
    const target=challenge?.target??(previous?.score||oldBest)
    const diff=s.score-target
@@ -629,7 +692,8 @@ function mount(env,E,A){
    if(!env.still&&age<.48){
     const f=age/.48
     c.save();c.globalAlpha=1-f
-    A.mask(c,b.id,mx,my-f*30,maskSize*(1+.6*f),t,true,f<.14)
+    if(s.week)A.whale(c,mx,my-f*30,maskSize,t,s.week.type,true,f<.14)
+    else A.mask(c,b.id,mx,my-f*30,maskSize*(1+.6*f),t,true,f<.14)
     for(let i=0;i<18;i++){
       const a=i*2.4,r=f*(45+i%4*19)
       diamond(c,mx+r*Math.cos(a),my+r*Math.sin(a),8-i%4,i%2?hue:cream)
@@ -643,13 +707,14 @@ function mount(env,E,A){
    c.scale(k,k)
    panel(c,-108,-24,216,48,'#352050',10,3,4)
    A.crown(c,0,-22,1.6)
-   label(c,E.bosses[b.id]+' 击破！  +'+[250,450,1000][b.id],0,2,18,'#ffe675')
+   label(c,(s.week?.name||E.bosses[b.id])+' 击破！  +'+[250,450,1000,1500][b.id],0,2,18,'#ffe675')
    diamond(c,-95,0,7,hue);diamond(c,95,0,7,hue);c.restore()
    return
   }
   {
    const fx=mx+(flash?Math.sin(age*50)*4:0),fy=my+Math.sin(t*4)*3
-   A.mask(c,b.id,fx,fy,maskSize,t,b.phase===2,flash,b.armor)
+   if(s.week)A.whale(c,fx,fy,maskSize*1.28,t,s.week.type,b.phase===2,flash,b.armor)
+   else A.mask(c,b.id,fx,fy,maskSize,t,b.phase===2,flash,b.armor)
    if(age<.31&&!env.still){
     for(let i=0;i<6;i++){
      const f=Math.max(0,Math.min(1,(age-i*.012)*4.6))
@@ -659,7 +724,7 @@ function mount(env,E,A){
   }
   const tx=small&&!narrow?x+22:x,ww=small&&!narrow?width-46:width
   panel(c,tx-ww/2,y-20,ww,40,'#24234b',9,2,2)
-  const text=b.id===2?(b.phase===1&&b.hp===5?'烬日龙 · 即将狂暴':b.armor?(b.phase===2?'狂暴':'烬日龙')+' · 手动躲 '+b.armor+' 击破甲':b.phase===1?'烬日龙 · 破甲爆发':'狂暴 · 全力反击'):E.bosses[b.id]+(b.phase===2?' · 狂暴':' · 躲避反击')
+  const text=s.week?(b.phase===1&&b.hp===6?'星鲸 · 即将潜跃':(b.phase===2?'狂潮':'星鲸')+(b.armor?' · 手动躲 '+b.armor+' 击破甲':' · 反击！')):b.id===2?(b.phase===1&&b.hp===5?'烬日龙 · 即将狂暴':b.armor?(b.phase===2?'狂暴':'烬日龙')+' · 手动躲 '+b.armor+' 击破甲':b.phase===1?'烬日龙 · 破甲爆发':'狂暴 · 全力反击'):E.bosses[b.id]+(b.phase===2?' · 狂暴':' · 躲避反击')
   label(c,text,tx,y-6,small&&!narrow?12:14,cream)
   const unit=(ww-18)/b.max
   for(let i=0;i<b.max;i++)rect(c,tx-ww/2+10+unit*i,y+5,unit-3,8,i<b.hp?flash?cream:b.phase===2?'#ff5359':hue:'#535477')
@@ -802,12 +867,122 @@ function mount(env,E,A){
   for(const b of buttons){b.x=W/2+b.x*k;b.y=H/2+b.y*k;b.w*=k;b.h*=k}
   c.restore()
  }
+
+ function depthView(){
+   const k=Math.min(1.18,(W-15)/354,(H-22)/548),t=env.still?0:clock
+   rect(c,0,0,W,H,'#100d36b9')
+   c.save();c.translate(W/2,H/2);c.scale(k,k)
+   panel(c,-177,-274,354,548,'#1c1a43',16,4,5)
+   const centered=(str,y,size=14,col=cream)=>label(c,str,0,y,size,col)
+   const caption=(str,x,y,size=14,col=cream)=>label(c,str,x,y,size,col,'left')
+   for(let j=0;j<68;j++)diamond(c,-163+j*79%328,-261+j*99%526,1+j%3,'#474276')
+   const title={depth:'星渊探险',isles:'隐星群岛',forge:'星砂工坊',boons:'深渊营地'}[phase]
+   caption(title,-155,-242,22)
+   A.shard(c,-14,-244,.85);caption(String(d.dust),2,-242,16,'#ffe292')
+   if(phase!=='boons')button('back',phase==='depth'?'地图':'返回',124,-245,70,30,cream,false,14)
+   if(phase==='depth'){
+     const w=D.week(v.day),color=D.waves[w.type][3]
+     panel(c,-158,-213,316,154,'#31316b',12,3,3)
+     for(let j=0;j<40;j++)diamond(c,-143+j*69%285,-205+j*37%131,1+j%3,color+'70')
+     A.whale(c,-93,-147,82,t,w.type,false,false,2)
+     caption('每周世界首领',-22,-192,13,color)
+     caption(w.name,-22,-165,23)
+     caption('双阶段 · 先闪避破甲',-22,-138,13,'#cce9ff')
+     caption('本周最佳  '+d.weekBest,-22,-116,13,'#ffe398')
+     caption('剩 '+w.left+' 天 · '+d.crowns+' 冠',-144,-85,13)
+     button('weekly',d.paid===7?'再战星鲸':'挑战星鲸',71,-86,140,34,color,false,16)
+     centered(['半血 +2','首胜 +6','无碰撞 +3'].map((x,i)=>d.paid&(1<<i)?x+' ✓':x).join('   ')+' 星砂',-38,13,'#ffda80')
+     panel(c,-158,-18,316,128,'#44307f',13,3,3)
+     for(let j=0;j<4;j++){
+      c.beginPath();c.arc(-98,44,41-j*8+Math.sin(t*2+j)*2,0,Math.PI*2);c.fillStyle=['#7161c3','#b17df7','#6354be','#171639'][j];c.fill()
+     }
+     for(let j=0;j<8;j++)diamond(c,-98+40*Math.sin(t+j*3.94),44+38*Math.cos(t+j*3.94),4,cream)
+     A.shard(c,-98,45,1.4)
+     caption('无尽深渊',-37,7,21)
+     caption('最深 '+d.best+' 层 · '+d.score+' 分',-37,33,13,'#e0d9ff')
+     button('abyss',d.best?'再闯深渊':'进入深渊',47,72,179,40,lime,true,17)
+     centered('每三层遇精英 · 层间三选一 · 星砂逐层保存',132,13,'#d9d6ff')
+     button('isles','隐星群岛  '+E.count(d.islands)+'/3',-81,174,148,45,'#8beedf',false,15)
+     button('forge','合成套装  '+D.sets.filter((_,i)=>d.made&(1<<i)).length+'/5',81,174,148,45,'#ffcf7e',false,15)
+     centered(E.heroes[stats.hero].name+'  ·  '+loadout()+'  ·  '+D.rank(d.best),222,15)
+     centered('本机个人挑战 · 每周一北京时间零点换首领',247,12,'#bfc8f9')
+   }else if(phase==='isles'){
+     const pts=[[-90,-125],[88,-105],[0,31]]
+     const r=D.routes[route],open=routeOpen(route),done=d.islands&(1<<route)
+     for(let i=0;i<2;i++)for(let j=1;j<17;j++){
+       const f=j/17,[x,y]=pts[i],[u,h]=pts[2]
+       diamond(c,x+(u-x)*f,y+(h-y)*f-14*Math.sin(f*Math.PI),3,d.islands&(1<<i)?'#9ffff4':'#77719b')
+     }
+     for(const [i,[x,y]] of pts.entries()){
+       const ok=routeOpen(i)
+       A.atoll(c,x,y,i,t,!ok)
+       panel(c,x-55,y+34,110,26,route===i?lime:ok?cream:'#acaacd',8,2,1)
+       label(c,D.routes[i].name+(d.islands&(1<<i)?' ✓':ok?'':' · 锁'),x,y+48,14)
+       buttons.push({a:'path'+i,x:x-64,y:y-51,w:128,h:115})
+     }
+     panel(c,-156,109,312,92,'#39315e',10,2,2)
+     centered(r.name+'  ·  '+r.duration+' 秒  ·  '+(r.key==='rings'?'穿环 ':'蓝门 ')+r.goal,131,17)
+     centered(open?done?'已通关 · 再胜获得 1 星砂':'首通奖励 '+(4+route*2)+' 星砂':r.hint,158,14,'#ffdb82')
+     centered('主线 '+V.frontier(v)+'/12  ·  '+V.stars(v)+' 星  ·  '+loadout(),183,13,'#c4d9ff')
+     button(open?'rift':route===2&&(d.islands&3)!==3?'prevPath':'map',open?'挑战秘岛':route===2&&(d.islands&3)!==3?'查看前一岛':'前往主线',0,233,223,41,lime,false,17)
+   }else if(phase==='forge'){
+     centered('保留两件原装备的效果，再激活套装技能',-202,14,'#c7e7ff')
+     D.sets.forEach(([name,a,b,cost,skill,col],i)=>{
+       const y=-157+i*56,own=d.made&(1<<i),on=d.suit===i
+       panel(c,-156,y-24,312,48,recipe===i?col:'#393461',10,2,2)
+       const fg=recipe===i?ink:cream
+       A.relic(c,a,-130,y,.8);label(c,'+',-106,y,16,fg);A.relic(c,b,-83,y,.8)
+       caption(name,-53,y,16,fg)
+       label(c,on?'已装备':own?'已合成':cost+' 星砂',139,y,14,fg,'right')
+       buttons.push({a:'recipe'+i,x:-156,y:y-24,w:312,h:51})
+     })
+     const [name,a,b,cost,skill,col]=D.sets[recipe],own=d.made&(1<<recipe)
+     const missing=[a,b].filter(i=>!V.owns(v,i)),ready=!missing.length&&d.dust>=cost
+     centered(V.relics[a][0]+'  +  '+V.relics[b][0],115,16,col)
+     centered(skill,142,15)
+     const glow=d.glow&(1<<recipe)
+     centered(own?glow?'星辉已解锁 · 专属星冠与拖尾':d.best<6?'通过深渊 6 层，可用 20 星砂解锁星冠拖尾':'20 星砂永久解锁本套星冠拖尾 · 仅装饰':missing.length?'还需 '+V.relics[missing[0]][0]+' · '+V.relics[missing[0]][2]:ready?'只消耗星砂，合成后自动穿戴':'还差 '+(cost-d.dust)+' 星砂 · 深渊逐层获取',170,13,'#ffe597')
+     if(own&&!glow&&d.best>=6&&d.dust>=20)button('shine','点亮 · 20砂',-108,224,97,42,'#ffda79',false,14)
+     else button('gear','装备库',-108,224,97,42,cream,false,15)
+     button(own||ready?'make':missing.length?'gear':'depth',own?d.suit===recipe?'卸下套装':'穿戴套装':ready?'合成 · '+cost+' 星砂':missing.length?'查看装备':'去赚星砂',51,224,196,42,lime,false,16)
+     if(clock-pulse<1.3&&d.suit===recipe)A.fireworks(c,0,118,265,clock-pulse,1,env.still)
+   }else{
+     const s=game.s
+     centered('第 '+s.floors+' 层通过 · 星砂 +'+s.lastDust,-186,22,'#ffe07f')
+     centered('生命 '+s.hp+'/3  ·  '+(s.shield?'有盾':'无盾')+'  ·  能量 '+s.energy+'%  ·  本局 +'+s.earned,-153,14)
+     centered((s.floors+1)%3?'选一项强化，继续深入':'精英层 +2 星砂 · 每穿一环再加 1',-118,14,'#8bebff')
+     s.choices.forEach((id,i)=>{
+       const y=-61+i*83,col=['#83efd6','#a8d5ff','#ffd282'][i]
+       panel(c,-157,y-35,314,70,col,11,3,3)
+       A.rune(c,-126,y,[2,1,0][i],1)
+       caption(D.boons[id][0],-91,y-12,18,ink);caption(D.boons[id][1],-91,y+14,13,ink)
+       label(c,String(i+1),133,y-10,14,ink)
+       buttons.push({a:'pick'+i,x:-157,y:y-35,w:314,h:73})
+     })
+     centered('星砂已入库 · '+D.rank(d.best)+' · 最深 '+d.best+' 层',171,14,'#dfd7ff')
+     button('leave','结束本局并结算',0,222,210,40,cream,false,16)
+   }
+   for(const b of buttons){b.x=W/2+b.x*k;b.y=H/2+b.y*k;b.w*=k;b.h*=k}
+   c.restore()
+ }
+ function depthEnd(s,center){
+   const abyss=s.trial==='abyss',r=reward.deep
+   center(abyss?'深渊 · 通过 '+s.floors+' 层':(s.island?.name||s.week.name)+(s.won?' · 胜利':' · 再战'),-150,23)
+   center(String(s.score),-103,44)
+   center(abyss?'最深 '+d.best+' 层  ·  '+D.rank(d.best):s.week?'本局伤害 '+(12-s.boss.hp)+'/12  ·  累计 '+d.crowns+' 冠':(s.island.key==='rings'?'穿环 ':'蓝门 ')+s[s.island.key]+' / '+s.island.goal,-62,16)
+   center('+'+gain+' XP    +'+reward.crystals+' 星晶    +'+(abyss?s.earned:r.dust)+' 星砂',-31,16,'#81412c')
+   center(abyss?D.next(d.best):r.badge?'本周首胜 · 获得星鲸王冠':s.week?s.won?d.paid===7?'本周奖励已集齐 · 周一更新':'无碰撞击败星鲸可领周奖励':'每阶段先手动破甲，再开大':s.won?'前往群岛查看下一条线索':'低环滑铲 · 中环单跳 · 高环二段跳',4,14,'#64467b')
+   button('play',abyss?'换路线再闯':'再战一次',0,61,286,50,lime,true,20)
+   button(s.island?'isles':'depth',s.island?'隐星群岛':'星渊探险',-76,127,139,39,'#9eeaff',false,15)
+   button('forge','合成套装',76,127,139,39,'#ffc976',false,15)
+ }
+
  function voyageView(){
    const k=Math.min(1.18,(W-15)/354,(H-22)/548),t=env.still?0:clock
    rect(c,0,0,W,H,'#191439a8')
    c.save();c.translate(W/2,H/2);c.scale(k,k)
    panel(c,-177,-274,354,548,cream,16,4,5)
-   label(c,'冒险之旅',-157,-245,21,ink,'left')
+   button(phase==='gear'?'forge':'depth',phase==='gear'?'合成套装 ›':'星渊探险 ›',-110,-246,106,31,'#ffca7d',false,15)
    pixel(c,'star',-53,-255,1.3);label(c,V.stars(v)+'/36',-27,-244,14,ink,'left')
    A.gem(c,41,-245,1);label(c,String(stats.crystals),53,-244,14,ink,'left')
    button('home','返回',130,-246,64,30,lime,false,14)
@@ -850,18 +1025,18 @@ function mount(env,E,A){
      button('moon',V.moon(v)?(stats.hero===4?'朔月 · 上阵中':'朔月 · 可上阵'):'隐藏角色 '+V.stars(v)+'/24',-87,241,145,36,'#d8c0ff',false,14)
      button(locked?'map':'enter',locked?'尚未解锁':v.marks[node]?'重新挑战':'开始闯关',78,241,153,36,locked?'#ced6e3':lime,false,16)
    }else if(phase==='gear'){
-     label(c,'每次可带一件 · 仅冒险关卡生效',0,-159,15,'#514376')
+     label(c,'冒险与星渊生效 · 左上可合成套装',0,-159,15,'#514376')
      V.relics.forEach(([name,desc,how],i)=>{
        const x=i%2?81:-81,y=-87+117*Math.floor(i/2),own=V.owns(v,i)
        panel(c,x-76,y-52,152,104,i===piece?'#b9f4f8':own?'#fff7cd':'#e5e6f3',11,i===piece?3:2,3)
        A.relic(c,i,x,y-25,1.05)
        label(c,name,x,y+6,16)
-       label(c,v.gear===i?'已装备':own?'已收藏':how,x,y+31,12,v.gear===i?'#13523e':'#6d426b')
+       label(c,d.suit<0&&v.gear===i?'已装备':own?'已收藏':how,x,y+31,12,d.suit<0&&v.gear===i?'#13523e':'#6d426b')
        buttons.push({x:x-77,y:y-52,w:154,h:108,a:'item'+i})
      })
      const own=V.owns(v,piece)
      label(c,V.relics[piece][1],0,221,14)
-     button(own?'wear':piece===5?'quests':'map',own?v.gear===piece?'卸下装备':'装备 · '+V.relics[piece][0]:piece===5?'去做悬赏':'去闯关',0,251,206,30,own?lime:'#f9cc74',false,14)
+     button(own?'wear':piece===5?'quests':'map',own?d.suit<0&&v.gear===piece?'卸下装备':'装备 · '+V.relics[piece][0]:piece===5?'去做悬赏':'去闯关',0,251,206,30,own?lime:'#f9cc74',false,14)
    }else if(phase==='quests'){
      label(c,v.day.slice(4,6)+' 月 '+v.day.slice(6)+' 日 · 北京时间零点更新',0,-158,14,'#514376')
      V.quests(v.day).forEach(({title,goal,prize},i)=>{
@@ -910,8 +1085,9 @@ function mount(env,E,A){
    center('无碰撞 '+(s.impacts?'未达成':'达成')+'    '+V.goalText(l,s,true),-33,14,'#664874')
    center('+'+gain+' XP     +'+reward.crystals+' 星晶     累计 '+V.stars(v)+' 星',-5,15)
    const items=r.newRelics.map(i=>V.relics[i][0])
-   const txt=r.newMoon?'朔月已解锁 · 立即上阵 ›':items.length?'获得 '+items.join('、')+' ›':r.available?'可领取 '+r.available+' 份悬赏 ›':'查看每日悬赏 ›'
-   button(r.newMoon?'moon':items.length?'gear':'quests',txt,0,32,266,32,items.length||r.newMoon?'#d7b7ff':'#ffe28d',false,15)
+   const found=reward.route>=0&&!r.newMoon&&!items.length
+   const txt=found?'发现秘岛 · '+D.routes[reward.route].name+' ›':r.newMoon?'朔月已解锁 · 立即上阵 ›':items.length?'获得 '+items.join('、')+' ›':r.available?'可领取 '+r.available+' 份悬赏 ›':'查看每日悬赏 ›'
+   button(found?'isles':r.newMoon?'moon':items.length?'gear':'quests',txt,0,32,266,32,items.length||r.newMoon?'#d7b7ff':'#ffe28d',false,15)
    const next=s.won&&s.chapter<11
    button(next?'next':'play',next?'下一关  '+V.levels[s.chapter+1].code:'再试一次',0,87,287,47,lime,true,20)
    button('map','世界地图',-76,145,138,34,'#95eaff',false,15)
@@ -921,7 +1097,7 @@ function mount(env,E,A){
  function frame(now){
    if(clock>=checked&&(phase==='home'||pages.includes(phase))){
     checked=clock+1
-    if(V.reset(v,E.daily()))state()
+    if(V.reset(v,E.daily())){D.rollover(d,E.daily());state()}
    }
    const raw=last?Math.max(0,(now-last)/1000):0,dt=Math.min(.1,raw);last=now;clock+=dt
    if(phase==='run'){
@@ -938,11 +1114,12 @@ function mount(env,E,A){
    }
    u=baseU*(small&&game?Math.max(.78,Math.min(1,267/game.s.speed)):1)
    buttons=[];world(game?.s)
+   if(deepPages.includes(phase)){depthView();return}
    if(pages.includes(phase)){voyageView();return}
    if(phase==='home'){if(!challenge&&mode==='d')day=E.daily();drawHome()}
    hud(game?.s)
    if(!['home','run'].includes(phase)){buttons=[];if(phase==='draft')draft(game.s);else if(phase==='book')book();else if(['crew','arena'].includes(phase))lobby();else overlay()}
-   if(clock<until&&['run','end'].includes(phase)&&!game?.s.boss&&!['secret','dragon','chapter'].includes(game?.s.trial)&&!game?.s.active&&!(game?.s.victory&&game.s.time-game.s.victory.at<2.15)&&!(H<490&&game?.s.items.some(o=>!o.done&&['gate','sky','window','bar'].includes(o.kind)&&o.x>game.s.dist&&o.x-game.s.dist<game.s.speed*1.28))){
+   if(clock<until&&['run','end'].includes(phase)&&!game?.s.boss&&!game?.s.deep&&!['secret','dragon','chapter'].includes(game?.s.trial)&&!game?.s.active&&!(game?.s.victory&&game.s.time-game.s.victory.at<2.15)&&!(H<490&&game?.s.items.some(o=>!o.done&&['gate','sky','window','bar'].includes(o.kind)&&o.x>game.s.dist&&o.x-game.s.dist<game.s.speed*1.28))){
     const y=phase==='end'?H*.12:small?Math.max(H*.27,(env.native?Math.min(85,H*.105+4):12)+115):Math.max(27,H*.104)
     panel(c,W/2-96,y-18,192,36,cream,9,2,2);label(c,feedback,W/2,y,16)
    }

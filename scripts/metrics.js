@@ -7,6 +7,11 @@ function summarize(events){
  const avg=(k,field)=>{const a=rows(k).map(e=>e[field]).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
  const starts=rows('run_start'),ends=rows('run_end')
  return {trialEnds:challenges.length,trialWins:challenges.filter(e=>e.result==='finish').length,
+   abyssFloors:runs.filter(e=>e.name==='abyss_floor').length,
+   abyssStarts:runs.filter(e=>e.name==='run_start'&&e.trial==='abyss').length,
+   weeklyWins:runs.filter(e=>e.name==='depth_end'&&e.trial==='weekly'&&e.won).length,
+   islandWins:runs.filter(e=>e.name==='depth_end'&&e.trial==='rift'&&e.won).length,
+   suitsForged:runs.filter(e=>e.name==='forge').length,
    chapterStarts:runs.filter(e=>e.name==='run_start'&&e.trial==='chapter').length,
    chapterWins:runs.filter(e=>e.name==='chapter_end'&&e.won).length,
    chapterStars:runs.filter(e=>e.name==='chapter_end').reduce((n,e)=>n+e.better,0),

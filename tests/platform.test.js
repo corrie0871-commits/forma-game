@@ -1,9 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict')
 const mount=require('../game/play'),A=require('../game/art'),E=require('../game/engine')
 const noop=()=>{},ctx=new Proxy({canvas:{},createLinearGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]??noop})
-function build(data){
+function build(data,native=false){
  let state,save
- const env={c:ctx,bay:{},event:noop,state:s=>state=s,ready:()=>false,load:()=>data,save:s=>save={...s},say:noop,audio:noop,mute:noop,clearHash:noop,vibrate:noop}
+ const env={native,c:ctx,bay:{},event:noop,state:s=>state=s,ready:()=>false,load:()=>data,save:s=>save={...s},say:noop,audio:noop,mute:noop,clearHash:noop,vibrate:noop}
  const g=mount(env,E,A)
  g.resize(375,654,2);g.frame(10)
  return {g,state:()=>state,save:()=>save}
@@ -112,4 +112,22 @@ test('old profiles retain training and cannot jump ahead or equip locked adventu
  g.action('moon');g.action('hero4');assert.equal(p.hero,0)
  g.action('gear');g.action('item5');g.action('wear');assert.equal(p.voyage.gear,-1)
  g.action('quests');g.action('go0');assert.equal(state().phase,'run')
+})
+test('tourist viewport accepts touch controls for a full abyss floor, intermission and settlement',()=>{
+ const pilot=require('./pilot'),{g,save}=build({v:1,hero:0,xp:111,crystals:8,training:[90,0,0,0,0],voyage:{marks:[3],gear:0}},true)
+ g.resize(390,844,2)
+ let time=10
+ const step=()=>g.frame(time+=1000/30)
+ const tap=(x,y,a)=>{assert.equal(g.hit(x,y),a);g.action(a)}
+ step();tap(195,553,'depth');step()
+ tap(246,498,'abyss');step()
+ const s=g.inspect().run
+ assert.equal(s.energy,80)
+ const ctl={s,jump:()=>tap(194,510,'play'),slide:()=>tap(331,813,'slide')}
+ for(let j=0;j<500&&g.inspect().phase==='run';j++){pilot(ctl);step()}
+ assert.equal(g.inspect().phase,'boons');assert.equal(save().depth.dust,2)
+ assert.equal(save().voyage.gear,0);assert.equal(save().xp,111)
+ tap(195,657,'leave');step()
+ assert.equal(g.inspect().phase,'end');assert.equal(save().depth.dust,2)
+ assert.equal(build(save()).g.inspect().stats.depth.best,1)
 })

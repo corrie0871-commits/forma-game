@@ -1,5 +1,6 @@
 // All coordinates are logical track units. Fixed-step simulation is independent of screen width.
 ;(function (root) {
+  const D=typeof module!=='undefined'?require('./depths.js'):root.Depths
   const V=typeof module!=='undefined'?require('./voyage.js'):root.Voyage
   function daily(ms=Date.now()){return new Date(ms+28800000).toISOString().slice(0,10).replace(/-/g,'')}
   function parseLink(str){
@@ -38,8 +39,8 @@
     {name:'月影双生',duration:[3,4,5],describe:i=>(3+i)+' 秒闪避反击 +1',notes:[523,784,1046,988,1318,1568,2093]}
   ]
   const ranks=[0,90,300],rank=xp=>ranks.filter(v=>xp>=v).length
-  const trials={chapter:{name:'冒险',first:0},rings:{name:'星环试炼',duration:20,first:6},duel:{name:'双王连战',duration:24,first:12},secret:{name:'星蚀秘境',duration:18,first:18},dragon:{name:'龙王远征',duration:38,first:24}}
-  const bosses=['花面狐','极夜枭','烬日龙']
+  const trials={abyss:{name:'无尽深渊'},rift:{name:'秘岛'},weekly:{name:'世界首领',duration:26},chapter:{name:'冒险',first:0},rings:{name:'星环试炼',duration:20,first:6},duel:{name:'双王连战',duration:24,first:12},secret:{name:'星蚀秘境',duration:18,first:18},dragon:{name:'龙王远征',duration:38,first:24}}
+  const bosses=['花面狐','极夜枭','烬日龙','星鲸']
   const schools=['雷','星','潮'],tints=['#ffb766','#e0acff','#77ecf4']
   // Each family deals three of its four cards in a seeded order. The course uses a separate RNG.
   const perks=[
@@ -75,6 +76,7 @@
     const xp=xpFor(s),id=s.trial==='rings'?1:s.trial==='duel'?2:s.trial==='secret'?4:s.trial==='dragon'?8:0
     const first=id&&s.won&&!(stats.wins&id)?trials[s.trial].first:0
     const voyage=stats.voyage?V.settle(stats.voyage,s,day):{bonus:0}
+    const deep=stats.depth?D.settle(stats.depth,s,day):{}
     const crystals=voyage.bonus+Math.floor((s.cleared+s.disarmed)/2)+count(s.medals)*2+s.defeats*4+Math.floor(s.rings/3)+first
     const newHeroes=heroes.filter(h=>stats.crystals<h.cost&&stats.crystals+crystals>=h.cost).map(h=>h.name)
     if(voyage.newMoon)newHeroes.push(heroes[4].name)
@@ -90,8 +92,8 @@
       }
     }
     if(s.won)stats.wins|=id
-    if(id||s.level)stats.records[s.trial]=Math.max(stats.records[s.trial]||0,s.score)
-    return {xp,crystals,newHeroes,first,outfit,voyage,promoted:rank(stats.training[s.hero])>oldRank}
+    if(s.trial)stats.records[s.trial]=Math.max(stats.records[s.trial]||0,s.score)
+    return {xp,crystals,newHeroes,first,outfit,voyage,deep,promoted:rank(stats.training[s.hero])>oldRank}
   }
   function zone(t){const n=t%60;return n<10?0:n<24?1:n<40?2:3}
   function distance(t){
@@ -114,18 +116,37 @@
     Object.assign(s,{trial,hero,tier,skills,magnet:0,ability:0,boss:null,defeats:0,bossMask:0,counters:0,disarmed:0,lapClears:0,rings:0,won:false})
     Object.assign(s,{energy:skills?(trial||s.practice?100:40):0,active:0,duration:moves[hero].duration[tier-1],casts:0,seals:0,portals:[],victory:null})
     if(trial)s.stage=trial==='secret'?3:trial==='rings'?2:1
-    const gear=mission&&V.relics[opts.gear]?opts.gear:-1
-    Object.assign(s,{chapter,level:mission,gear,impacts:0})
-    if(mission){
-      s.stage=mission.area;s.energy=gear===0?80:40
-      if(gear===3)s.shield=1
-      if(gear===5)s.duration++
+    const abyss=trial==='abyss',weekly=trial==='weekly',rift=trial==='rift'
+    const deep=abyss||weekly||rift
+    const suit=(deep||mission)&&D.sets[opts.suit]?opts.suit:-1
+    const gear=(deep||mission)&&suit<0&&V.relics[opts.gear]?opts.gear:-1
+    const wears=id=>gear===id||suit>=0&&(D.sets[suit][1]===id||D.sets[suit][2]===id)
+    Object.assign(s,{deep,suit,chain:0,extraTime:0,route:D.routes[opts.route]?opts.route:0})
+    if(weekly)s.week=D.week(opts.day||daily())
+    if(rift){s.island=D.routes[s.route];s.stage=s.island.area}
+    if(deep||mission){
+      s.energy=wears(0)?80:40
+      if(wears(3))s.shield=1
+      if(wears(5))s.duration++
     }
-    const dragon=trial==='dragon',armored=dragon||mission?.boss===2,drafts=dragon?deck(seed):[]
+    Object.assign(s,{chapter,level:mission,gear,impacts:0})
+    if(mission)s.stage=mission.area
+    const baseDuration=s.duration
+    if(abyss)Object.assign(s,{floors:0,banked:0,earned:0,boon:-1,lastDust:0})
+    const dragon=trial==='dragon',armored=weekly||dragon||mission?.boss===2,drafts=dragon?deck(seed):[]
     Object.assign(s,{picks:[],choices:dragon?drafts[0]:null,...combo([]),song:0,wardClears:0})
     const has=id=>dragon&&s.picks.includes(id)
     function pick(index){
       if(!s.choices||!Number.isInteger(index)||index<0||index>2)return false
+      if(abyss){
+        const id=s.choices[index];s.boon=id;s.choices=null
+        if(id===0&&s.hp<3)s.hp++
+        else if(id<=1)s.shield=1
+        if(id===1)s.energy=Math.min(100,s.energy+25)
+        if(id===2)s.energy=100
+        if(id===3){s.energy=Math.min(100,s.energy+40);s.magnet=7}
+        nextFloor();emit('boon',id);return true
+      }
       const card=s.choices[index],was=s.evolved
       s.picks.push(card);s.choices=null;Object.assign(s,combo(s.picks))
       if(card===8){s.hp=Math.min(3,s.hp+1);s.shield=1}
@@ -167,6 +188,35 @@
         const at=mission.times[i]
         if('LMH'.includes(kind))add('ring',distance(at),{L:16,M:120,H:176}[kind],{band:kind,at})
         else beat(at,kind,mission.area,undefined,mission.boss)
+      })
+    }
+    function nextFloor(){
+      const row=D.floor(s.floors+1,rand)
+      s.stage=s.floors%4;s.elite=row.elite;s.floorHits=s.impacts;s.floorStars=s.stars;s.floorRings=s.rings
+      s.until=s.time+row.duration;s.duration=baseDuration+Number(s.boon===2)
+      s.active=0;s.inv=0;s.lapClears=0
+      for(const [dt,kind] of row.beats){
+        const at=s.time+dt
+        if('LMH'.includes(kind))add('ring',distance(at),{L:16,M:120,H:176}[kind],{band:kind,at})
+        else beat(at,kind,s.stage)
+      }
+    }
+    function leave(){
+      if(!abyss||s.over||!s.choices)return false
+      s.choices=null;s.over=true;s.won=true;emit('end','finish');return true
+    }
+    if(abyss)nextFloor()
+    if(rift){
+      Array.from(s.island.course).forEach((kind,i)=>{
+        const at=1.9+i*s.island.gap
+        if('LMH'.includes(kind))add('ring',distance(at),{L:16,M:120,H:176}[kind],{band:kind,at})
+        else beat(at,kind,s.stage)
+      })
+    }
+    if(weekly){
+      s.stage=3
+      for(let part=0;part<2;part++)Array.from(D.weeklyRow(s.week,part)).forEach((kind,i)=>{
+        beat((part?14:1.95)+i*(part?1.34:1.43),kind,3,undefined,3)
       })
     }
     if(trial==='rings'){
@@ -237,7 +287,7 @@
       if(s.choices||s.over||s.slide>.1)return false
       s.slide=.72;buffer=0
       if(s.y>0)s.v=-900
-      if(has(5)||gear===1)s.magnet=Math.max(s.magnet,1.5)
+      if(has(5)||wears(1))s.magnet=Math.max(s.magnet,1.5)
       emit('slide');return true
     }
     function jump(){
@@ -259,6 +309,17 @@
       s.ability++;emit('ability',hero)
     }
     function encounter(){
+      if(abyss||rift)return
+      if(weekly){
+        if(!s.boss){
+          s.boss={id:3,hp:12,max:12,hit:-1,phase:1,armor:[2,1,3][s.week.type],damage:0}
+          emit('boss',3)
+        }
+        if(s.time>=13&&s.boss.phase===1){
+          s.boss.phase=2;s.boss.armor=[2,3,1][s.week.type];emit('rage')
+        }
+        return
+      }
       if(mission){
         const id=mission.boss
         if(id===undefined)return
@@ -301,6 +362,8 @@
     }
     function cast(){
       if(s.choices||!skills||s.over||(dragon&&s.victory)||s.active>0||s.energy!==100)return false
+      if(deep||mission){s.duration=baseDuration+Number(s.boon===2)+s.extraTime;s.extraTime=0}
+      if(suit===4){s.magnet=Math.max(s.magnet,3);emit('set',suit)}
       s.energy=s.evolved&&hero===0?35:0;s.active=s.duration;s.casts++;s.song=0
       if(has(7))s.bonus+=200
       if(hero===1||hero===4&&s.evolved)s.magnet=Math.max(s.magnet,s.duration)
@@ -315,16 +378,20 @@
       s.cleared++;s.lapClears++
       if(has(9)&&++s.wardClears%4===0)s.hp=Math.min(3,s.hp+1)
       if(o.kind==='bar')s.slides++
-      if(o.kind==='window'){s.precise++;if(gear===2)s.energy=Math.min(100,s.energy+35)}
+      if(o.kind==='window'){s.precise++;if(wears(2))s.energy=Math.min(100,s.energy+35)}
+      s.chain++
+      if(suit===0&&o.kind==='bar'&&s.slides%2===0&&s.hp<3){s.hp++;emit('set',suit)}
+      if(suit===1&&o.kind==='window'&&s.precise%2===0){s.extraTime=1;emit('set',suit)}
+      if(suit===2&&s.chain%8===0){s.shield=1;emit('set',suit)}
       if(skills&&hero===4&&s.cleared%rate===0){s.energy=Math.min(100,s.energy+25);s.bonus+=80;ability()}
-      if(mission&&hero===4&&s.active>0)s.bonus+=100
+      if((mission||deep)&&hero===4&&s.active>0)s.bonus+=100
       if(skills&&hero===0&&s.lapClears===rate){s.shield=1;ability()}
       if(skills&&hero===2&&o.kind==='bar'&&s.slides%rate===0&&s.hp<3){s.hp++;ability()}
       charge();emit('clear',o)
       const b=s.boss
       if(!b||b.hp<=0||o.attack!==b.id)return
       if(armored){
-        if(b.phase===1&&b.hp===5)return
+        if(b.phase===1&&b.hp===b.max/2)return
         if(b.armor){
           if(o.blown)return
           b.armor--;s.counters++
@@ -343,16 +410,16 @@
       strike(b,1+Number(extra)+Number(hero===4&&s.active>0)+Number(has(1)&&s.counters%3===0))
     }
     function strike(b,damage,manual=false){
-      const floor=armored&&b.phase===1?5:0
+      const floor=armored&&b.phase===1?b.max/2:0
       if((b.armor&&!manual)||b.hp<=floor)return
       b.hit=s.time;b.damage=Math.min(b.hp-floor,damage)
       b.hp=Math.max(0,b.hp-b.damage);s.bonus+=b.phase===2?80:40
       if(!armored&&b.hp<=b.max/2)b.phase=2
       emit('counter',b)
       if(!b.hp){
-        s.bonus+=[250,450,1000][b.id];s.defeats++;s.bossMask|=1<<b.id
+        s.bonus+=[250,450,1000,1500][b.id];s.defeats++;s.bossMask|=1<<b.id
         // Disarm the rest of this wave. Keep its star arcs, including the crest jump.
-        for(const item of s.items)if(item.attack===b.id&&!item.done&&item.at>s.time&&(dragon||mission||item.at-s.time<10)){item.disarmed=true;s.disarmed++}
+        for(const item of s.items)if(item.attack===b.id&&!item.done&&item.at>s.time&&(dragon||weekly||mission||item.at-s.time<10)){item.disarmed=true;s.disarmed++}
         s.victory={at:s.time,id:b.id};emit('defeat',b.id)
       }
     }
@@ -410,7 +477,9 @@
               if(skills&&hero===1&&s.stars%rate===0){s.magnet=Math.max(2,s.magnet);ability()}
               s.max=Math.max(s.max,s.combo)
               const points=(s.combo%5===0?50:10)*(hero===1&&s.active>0?2+tier:s.rush>0?2:1)
-              const value=(gear===4?points*1.3:points)+(has(4)&&s.combo%5===0?100:0)
+              const flare=suit===3&&s.combo%10===0
+              if(flare)emit('set',suit)
+              const value=(flare?180:0)+(wears(4)?points*1.3:points)+(has(4)&&s.combo%5===0?100:0)
               s.bonus+=value;emit('star',{...o,points:value})
             }
           }else if(dx< -24&&!o.missed){s.combo=0;o.missed=true}
@@ -421,7 +490,7 @@
            o.kind==='window'?s.y<48||s.y>116:
            s.y<(o.kind==='gate'?112:31))){
           o.done=true
-          s.impacts++
+          s.impacts++;s.chain=0
           if(s.inv<=0){
             s.inv=1.1;if(has(10))s.energy=Math.min(100,s.energy+60)
             if(s.shield){s.shield=0;emit('block')}
@@ -431,9 +500,14 @@
       }
       while(s.items.length&&s.items[0].x<s.dist-400)s.items.shift()
       s.score=Math.floor((Math.floor((s.dist-distance(offset))/10)+s.bonus)*(s.rainbow?1.25:1))
-      const celebrated=dragon&&s.victory&&s.time-s.victory.at>=2.05
-      if(!s.hp||celebrated||(trial?s.elapsed+1e-7>=(mission?.duration||trials[trial].duration):s.practice?s.time+1e-7>=marks[practice+1]:mode==='d'&&s.time+1e-7>=length)){
-        s.over=true;s.won=!!s.hp&&(mission?s[mission.key]>=mission.goal:trial==='rings'?s.rings>=9:trial==='duel'?s.bossMask===3:trial==='secret'?s.seals>=2:dragon?s.bossMask===4:true)
+      if(abyss&&s.hp&&s.elapsed+1e-7>=s.until){
+        s.floors++
+        s.choices=[0,2,4].map(id=>id+Number(rand()<.5))
+        emit('floor',s.floors);return
+      }
+      const celebrated=(dragon||weekly)&&s.victory&&s.time-s.victory.at>=2.05
+      if(!s.hp||celebrated||(trial?s.elapsed+1e-7>=(mission?.duration||s.island?.duration||trials[trial].duration):s.practice?s.time+1e-7>=marks[practice+1]:mode==='d'&&s.time+1e-7>=length)){
+        s.over=true;s.won=!!s.hp&&(mission?s[mission.key]>=mission.goal:rift?s[s.island.key]>=s.island.goal:weekly?s.defeats>0:trial==='rings'?s.rings>=9:trial==='duel'?s.bossMask===3:trial==='secret'?s.seals>=2:dragon?s.bossMask===4:true)
         emit('end',s.won?'finish':s.hp?'short':'collision')
       }
     }
@@ -442,11 +516,11 @@
       s.acc+=Math.max(0,Math.min(.1,dt))
       while(s.acc+1e-10>=step&&!s.over&&!s.choices){s.acc-=step;tick()}
     }
-    return {s,jump,slide,cast,advance,pick}
+    return {s,jump,slide,cast,advance,pick,leave}
   }
   const cues=Object.fromEntries(moves.map((m,i)=>['ult'+i,m.notes]))
   cues.victory=[523,659,784,1046,784,1046,1318,1568]
-  const api={V,combo,deck,schools,tints,perks,evolutions,cues,distance,heroes,moves,bosses,trials,ranks,rank,awards,daily,parseLink,create,length,marks,areas,medals,kits,locks,xpLevels,level,count,owns,xpFor,titles,zone}
+  const api={D,V,combo,deck,schools,tints,perks,evolutions,cues,distance,heroes,moves,bosses,trials,ranks,rank,awards,daily,parseLink,create,length,marks,areas,medals,kits,locks,xpLevels,level,count,owns,xpFor,titles,zone}
   if(typeof module!=='undefined')module.exports=api
   else root.Track=api
 })(typeof window==='undefined'?{}:window)
