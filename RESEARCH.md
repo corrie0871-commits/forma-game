@@ -1,5 +1,15 @@
 # 玩法与平台研究
 
+## 第六轮 · 2026-12-17
+
+| 可核对的公开设计 | 本轮推断与应用 | 待验证 |
+| --- | --- | --- |
+| [Rogue Runner 的 Steam 页面](https://store.steampowered.com/app/3332790/Rogue_Runner/)描述跑酷、区域、武器与多技能组合。[Void Runner](https://store.steampowered.com/app/4714640/Void_Runner/)介绍不同模式和重复尝试中的能力搭配。 | 将每局变化放在独立的短远征里，保留每日统一规则。三次选牌后重开即可尝试另一种组合。 | 玩家是否会为下一组强化重玩？选牌是否打断节奏？ |
+| [Supercell 2026 年 11 月更新](https://supercell.com/brawlstars/en/blog/game-updates/release-notes-november-2026/)列出同一技能的不同强化效果及协同特性。 | 以同系进化和三色加分形成能看懂的取舍，并为龙王保留必需的手动反击。 | 攻击型角色是否仍会压过防御型角色？ |
+| 复核微信官方[触摸事件](https://developers.weixin.qq.com/minigame/dev/api/device/touch-event/wx.onTouchStart.html)与[本地写入](https://developers.weixin.qq.com/minigame/dev/api/storage/wx.setStorageSync.html)。 | 沿用游客触控、本地存档和已接入的音效，避免新增平台权限。 | 低端真机触摸、系统中断、存档异常和正式账号权限待验证。 |
+
+页面描述只能证明相关机制，不能证明其对本作的收益。暂无同口径的小团队成本、玩家评价样本、微信及抖音当期转化数据。Poki、CrazyGames、微信和抖音的既有对照见前几轮。本轮场景、龙王、图标及组合代码均在现有像素绘制系统内创作。
+
 ## 第五轮 · 2026-12-17
 
 | 可核对的公开信息 | 设计推断 | 本作需要验证 |

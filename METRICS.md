@@ -1,5 +1,13 @@
 # 指标与实验
 
+## 0.6.0 · 远征组合与连续通关
+
+在浏览器本地记录 draft、pick、evolve、armor_break、dragon_rage、rare_outfit。run_end 附 picks、evolved、streak。运行 `node scripts/metrics.js trace trace.json` 可看 dragonStarts、dragonWins、draftPicks、evolutions 和 rareOutfits。没有远程收集。单次会话的事件上限为 600 条，无法推算人群留存。
+
+- 重玩按有后续观察时间的远征结算统计，分子为 30 秒内再次开启远征的结算数，区分首胜、失败、两连胜和三连胜。退出或日志截断单列。
+- 看选牌到下一次操作的耗时和退出比例。按备选牌中出现过某牌的次数计算选择率，区别短时生存需求、同系进化、三色和超载。记录破甲前浪费的大招次数，先测试提示时机。
+- 分角色等级、地图与组合对照击破时间、剩余生命、受伤和分数。若强势角色同时在速度、得分和容错上领先，优先调整远征专属参数。若影响旧关或再战意愿下降，回退单项参数或隐藏远征入口，保留已有存档字段及装扮。
+
 ## 0.5.0 · 试招、放招与星门
 
 浏览器的本地会话新增 run_start.tryHero、ultimate_ready、ultimate、portal，run_end 附 casts 和 seals。用 castsByHero 查看正式局各角色放招次数，heroTrials 单列试招，secretStarts、secretWins、portalsLit 分别统计秘境进入、通关和点亮数。开场满能不发充满事件。没有身份标识、远端上传或真人样本。
