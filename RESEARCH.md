@@ -1,5 +1,13 @@
 # 玩法与平台研究
 
+## 第十二轮 · 2026-12-18
+
+**已核实的公开机制**　[Forza Motorsport 7 的天气设置](https://support.forza.net/hc/en-us/articles/360005423073-FM7-Tracks-Weather-and-Lighting)允许符合条件的赛道分开设置开局、中段和结束天气。[Forza Horizon 5 更新说明](https://support.forza.net/hc/en-us/articles/16788092475539-FH5-Release-Notes-May-23rd-2023)讨论了长赛程中天气不同步的竞赛问题。[GT7 在线手册](https://www.gran-turismo.com/us/gt7/manual/race/04)区分单段和整圈的对照成绩。这些资料说明机制，不能证明本项目的市场表现。
+
+**本作取舍**　跑速由关卡决定，比用时会让同一段大多打平，因此记录该段实际新增得分。只保留单次真实跑法作幽灵。冒险每局只变天一次，玩家可以提前预判。统一赛道保持无天气加成，避免不同跑次判定不一致。首领专装必得，隐藏商店按本局种子配货，风险来自搭配和操作。
+
+**待证假设**　只刷新一段是否足以促成再跑、购物是否打断连续闯关、玩家能否在雨中主动推迟滑铲，需要试玩观察。此次无法读取[微信小游戏官方入口](https://developers.weixin.qq.com/minigame/)的完整内容，未新增任何需要账号授权的微信能力，未推定正式审核结果。
+
 ## 第十一轮 · 2026-12-18
 
 **公开资料**　[任天堂计时赛介绍](https://www.nintendo.com/en-ca/gaming-systems/switch-2/featured-games/mario-kart-world/modes/)描述了个人纪录及幽灵对照。[暴雪炼狱大军机制](https://news.blizzard.com/en-us/article/24119591/slay-endless-demons-in-season-of-the-infernal-hordes)将收益与代价放在波次选择中。[Supercell 2026 年 2 月更新](https://supercell.com/brawlstars/en/blog/release-notes/release-notes-february-2026/)介绍了逐阶段强化的首领。这些资料能核对玩法，未提供可直接套用到本作的留存或营收数据。

@@ -1,5 +1,15 @@
 # 验收记录
 
+## 0.12.0 · 2026-12-18
+
+- Node.js 24.22.3 运行 `node --test --test-concurrency=2 tests/*.test.js`，108 项通过，0 失败。新增 `tests/stride.test.js`，游客触控模拟见 `tests/platform.test.js`。
+- 12 关 × 12 个连续访问序号 × 30、60、120 Hz，共 432 次控制器跑测，全数三星并取得额外 2 星砂，重复结算不再给砂。天气组合会重复。测试能读取障碍时间，不代表真人通关率。
+- 旧幽灵可迁移。60 秒测试回放四段得分为 967、1835、2074、4335，合计 9211。低总分但首段更高时仅更新该段。无效赛道记录被过滤。
+- 本地 Chrome 通过 stride、eclipse、nova、bonds、depths、voyage、dragon、ultimate、arena、tour、replay、browser 共 12 套流程。`tests/stride.cjs` 在 390×844、1366×850、320×568 上用隔离存档验证三只已觉醒伙伴换分支、第二层限购、第三层击破与专装、关卡天气切换、重试及四段纪录。使用模拟时钟，不能作为性能数据。
+- `node scripts/build.js` 测得 Web 静态资源 861,506 字节，微信 game 目录 1,068,557 字节，都是未压缩大小。常规 Chrome 单次实时抽测，桌面和移动视口 first_paint 分别 50、49 毫秒，局内 60、59 FPS。首绘事件不代表所有图片下载完成，也不能代表手机性能。
+- 微信开发者工具 2.02.2612010，touristappid，iPhone 12/13 (Pro) 77%。重新编译后实点首页、冒险地图、1-2 灯塔飞越和跳跃，观察到旧档 3 星、1 件装备、逆风转晴倒计时。调试器 0 错误，仍有 wx.operateWXData 游客模拟警告。商店和双分支全流程由自动触控与浏览器覆盖。未上真机、未上传或提审。
+- [首页](docs/stride-wide.jpg) · [地图](docs/stride-map.jpg) · [樱谷雨段](docs/stride-rain.jpg) · [商店](docs/stride-market.jpg) · [分段成绩](docs/stride-split.jpg)
+
 ## 0.11.0 · 2026-12-18
 
 - Node.js 24.22.3 执行 `node --test --test-concurrency=2 tests/*.test.js`，99 项全过。模拟触控包含游客版觉醒、强化、配对、首领、竞速与读档。新增测试见 `tests/eclipse.test.js`、`tests/platform.test.js`。
