@@ -1,5 +1,6 @@
 // All coordinates are logical track units. Fixed-step simulation is independent of screen width.
 ;(function (root) {
+  const X=typeof module!=='undefined'?require('./eclipse.js'):root.Eclipse
   const N=typeof module!=='undefined'?require('./nova.js'):root.Nova
   const B=typeof module!=='undefined'?require('./bonds.js'):root.Bonds
   const D=typeof module!=='undefined'?require('./depths.js'):root.Depths
@@ -41,7 +42,7 @@
     {name:'月影双生',duration:[3,4,5],describe:i=>(3+i)+' 秒闪避反击 +1',notes:[523,784,1046,988,1318,1568,2093]}
   ]
   const ranks=[0,90,300],rank=xp=>ranks.filter(v=>xp>=v).length
-  const trials={expedition:{name:'赛季冒险'},abyss:{name:'无尽深渊'},rift:{name:'秘岛'},weekly:{name:'世界首领',duration:26},chapter:{name:'冒险',first:0},rings:{name:'星环试炼',duration:20,first:6},duel:{name:'双王连战',duration:24,first:12},secret:{name:'星蚀秘境',duration:18,first:18},dragon:{name:'龙王远征',duration:38,first:24}}
+  const trials={eclipse:{name:'蚀日凰',duration:35},ghost:{name:'幽灵竞速',duration:60},expedition:{name:'赛季冒险'},abyss:{name:'无尽深渊'},rift:{name:'秘岛'},weekly:{name:'世界首领',duration:26},chapter:{name:'冒险',first:0},rings:{name:'星环试炼',duration:20,first:6},duel:{name:'双王连战',duration:24,first:12},secret:{name:'星蚀秘境',duration:18,first:18},dragon:{name:'龙王远征',duration:38,first:24}}
   const bosses=['花面狐','极夜枭','烬日龙','星鲸']
   const schools=['雷','星','潮'],tints=['#ffb766','#e0acff','#77ecf4']
   // Each family deals three of its four cards in a seeded order. The course uses a separate RNG.
@@ -107,8 +108,10 @@
     const chapter=practice<0&&opts.trial==='chapter'&&Number.isInteger(opts.chapter)&&V.levels[opts.chapter]?opts.chapter:-1
     const mission=V.levels[chapter]
     const trial=mission?'chapter':opts.trial!=='chapter'&&practice<0&&Object.prototype.hasOwnProperty.call(trials,opts.trial)?opts.trial:''
-    const hero=heroes[opts.hero]?opts.hero:0,tier=rank(opts.training||0)
-    const rate=heroes[hero].rate[tier-1],skills=trial!=='rings'&&(!!trial||practice>=0||mode==='c')
+    const final=trial==='eclipse',ghost=trial==='ghost'
+    if(ghost)seed=X.track
+    const hero=ghost?0:heroes[opts.hero]?opts.hero:0,tier=rank(opts.training||0)
+    const rate=heroes[hero].rate[tier-1],skills=!ghost&&trial!=='rings'&&(!!trial||practice>=0||mode==='c')
     let z=seed>>>0
     function rand(){ z=(Math.imul(z,1664525)+1013904223)>>>0;return z/4294967296 }
     const s={seed,mode,time:0,dist:0,y:0,v:0,jumps:0,hp:3,inv:0,stars:0,combo:0,max:0,
@@ -117,10 +120,11 @@
     Object.assign(s,{stage:zone(offset),slide:0,medals:0,lapMask:0,perfect:0,lap:1,practice:practice>=0,offset,slides:0,precise:0,elapsed:0})
     Object.assign(s,{trial,hero,tier,skills,magnet:0,ability:0,boss:null,defeats:0,bossMask:0,counters:0,disarmed:0,lapClears:0,rings:0,won:false})
     Object.assign(s,{energy:skills?(trial||s.practice?100:40):0,active:0,duration:moves[hero].duration[tier-1],casts:0,seals:0,portals:[],victory:null})
-    if(trial)s.stage=trial==='secret'?3:trial==='rings'?2:1
+    if(ghost)s.replay={seed,ticks:0,frames:[0,0]}
+    if(trial&&!ghost)s.stage=trial==='secret'?3:trial==='rings'?2:1
     const abyss=trial==='abyss',weekly=trial==='weekly',rift=trial==='rift'
     const expedition=trial==='expedition'
-    const deep=abyss||weekly||rift||expedition
+    const deep=final||abyss||weekly||rift||expedition
     const suit=(deep||mission)&&D.sets[opts.suit]?opts.suit:-1
     const gear=(deep||mission)&&suit<0&&V.relics[opts.gear]?opts.gear:-1
     const wears=id=>gear===id||suit>=0&&(D.sets[suit][1]===id||D.sets[suit][2]===id)
@@ -145,15 +149,20 @@
     const powers=opts.bonds&&(deep||mission)
     const nova=powers&&opts.nova?N.attach(s,opts.nova,n=>fill(n,true),emit):null
     const companion=powers?B.attach(s,opts.bonds,wears,(name,id)=>{
-      if(name==='assist')nova?.assist()
+      if(name==='assist'){nova?.assist();evolution?.assist()}
       emit(name,id)
     },n=>fill(n,true)):null
+    const evolution=nova&&opts.eclipse?X.attach(s,opts.eclipse,n=>fill(n,true)):null
     const dragon=trial==='dragon',armored=weekly||dragon||mission?.boss===2,drafts=dragon?deck(seed):[]
     Object.assign(s,{picks:[],choices:dragon?drafts[0]:null,...combo([]),song:0,wardClears:0})
     const has=id=>dragon&&s.picks.includes(id)
     function pick(index){
       if(!s.choices||!Number.isInteger(index)||index<0||index>2)return false
       if(abyss){
+        if(s.offers){
+          const id=X.choose(s,index)
+          nextFloor();emit('omen',id);return true
+        }
         if(s.encounter!=null){
           if(!B.choose(s,index))return false
           nextFloor();emit('pact',s.pact);return true
@@ -210,7 +219,7 @@
       })
     }
     function nextFloor(){
-      const row=D.floor(s.floors+1,rand)
+      const row=D.floor(s.floors+1,rand,s.omen===3)
       s.boss=null;s.victory=null;s.prizeDrop=null;s.fused=false
       if(row.elite&&nova)s.boss=N.mutant(((seed>>>0)%3+Math.floor(s.floors/3))%3,s.floors+1)
       s.stage=s.floors%4;s.elite=row.elite;s.floorHits=s.impacts;s.floorStars=s.stars;s.floorRings=s.rings
@@ -225,6 +234,19 @@
     function leave(){
       if(!abyss||s.over||!s.choices)return false
       s.choices=null;s.over=true;s.won=true;emit('end','finish');return true
+    }
+    if(final){
+      s.island={name:'蚀日凰',key:'defeats',goal:1,duration:35}
+      s.boss={id:5,hp:15,max:15,damage:0,hit:-1}
+      X.phase(s,0)
+      for(const [,base,,,rows,gap] of X.stages){
+        let at=base+1.8
+        for(const kind of rows[Math.floor(rand()*rows.length)]){
+          if('LMH'.includes(kind))add('ring',distance(at),{L:16,M:120,H:176}[kind],{band:kind,at})
+          else beat(at,kind,3,undefined,5)
+          at+=Math.max(gap,'GH'.includes(kind)?1.36:0)
+        }
+      }
     }
     if(abyss)nextFloor()
     if(rift||expedition){
@@ -266,7 +288,7 @@
       }
     }
     function plan(){
-      if(trial)return
+      if(trial&&!ghost)return
       while(planned<s.time+5){
         const group=Math.round((planned<0?0:planned-lap*60))
         const area=marks.indexOf(group)
@@ -330,6 +352,14 @@
       s.ability++;emit('ability',hero)
     }
     function encounter(){
+      if(final){
+        const b=s.boss
+        if(b.phase<3&&s.time+1e-7>=X.stages[b.phase][1]){
+          if(b.hp>b.floor){s.over=true;emit('end','short');return}
+          X.phase(s,b.phase);emit('transform',b.phase)
+        }
+        return
+      }
       if(abyss||rift||expedition)return
       if(weekly){
         if(!s.boss){
@@ -382,23 +412,24 @@
       if(s.energy===100)emit('ready',hero)
     }
     function cast(){
-      if(s.choices||!skills||s.over||(dragon&&s.victory)||s.active>0||s.energy!==100)return false
+      if(s.omen===0||s.choices||!skills||s.over||((dragon||final)&&s.victory)||s.active>0||s.energy!==100)return false
       if(deep||mission){s.duration=baseDuration+Number(s.boon===2)+s.extraTime+(s.petTime||0);s.extraTime=0;s.petTime=0}
       if(suit===4){s.magnet=Math.max(s.magnet,3);emit('set',suit)}
       s.energy=s.evolved&&hero===0?35:0;s.active=s.duration;s.casts++;s.song=0
-      companion?.cast();nova?.cast()
+      companion?.cast();nova?.cast();evolution?.fusion()
       if(has(7))s.bonus+=200
       if(hero===1||hero===4&&s.evolved)s.magnet=Math.max(s.magnet,s.duration)
       if(hero===2){s.hp=Math.min(3,s.hp+tier);s.inv=Math.max(s.inv,s.duration)}
       emit('cast',hero)
       if(hero===3&&trial==='duel'&&!s.boss)encounter()
-      if(s.fused&&s.pet===1&&s.boss?.hp)strike(s.boss,2)
+      if(s.fused&&s.pet===1&&s.boss?.hp)strike(s.boss,s.resonance?3:2)
       if(hero===3&&s.boss?.hp)strike(s.boss,armored?1+(tier===3?1:0)+(s.evolved?1:0):tier+1)
       return true
     }
     function clear(o){
       fill((trial==='secret'?50:20)+(has(0)?12:0))
       s.cleared++;s.lapClears++
+      if(s.omen===2&&!o.blown)s.bonus+=80
       if(has(9)&&++s.wardClears%4===0)s.hp=Math.min(3,s.hp+1)
       if(o.kind==='bar')s.slides++
       if(o.kind==='window'){s.precise++;if(wears(2))s.energy=Math.min(100,s.energy+35)}
@@ -414,7 +445,7 @@
       charge();emit('clear',o)
       const b=s.boss
       if(!b||b.hp<=0||o.attack!==b.id)return
-      if(b.id===4&&b.armor){
+      if((b.id===4||final)&&b.armor){
         if(o.blown)return
         b.armor--;s.counters++;strike(b,1,true)
         if(!b.armor)emit('armor',b.phase)
@@ -440,14 +471,14 @@
       strike(b,1+Number(extra)+Number(hero===4&&s.active>0)+Number(has(1)&&s.counters%3===0))
     }
     function strike(b,damage,manual=false){
-      const floor=armored&&b.phase===1?b.max/2:0
-      if((b.armor&&!manual)||b.hp<=floor)return
+      const floor=final?b.floor:armored&&b.phase===1?b.max/2:0
+      if(b.sealed||(b.armor&&!manual)||b.hp<=floor)return
       b.hit=s.time;b.damage=Math.min(b.hp-floor,damage)
       b.hp=Math.max(0,b.hp-b.damage);s.bonus+=b.phase===2?80:40
-      if(!armored&&b.hp<=b.max/2)b.phase=2
+      if(!final&&!armored&&b.hp<=b.max/2)b.phase=2
       emit('counter',b)
       if(!b.hp){
-        s.bonus+=[250,450,1000,1500,800][b.id];s.defeats++;s.bossMask|=1<<b.id
+        s.bonus+=[250,450,1000,1500,800,2000][b.id];s.defeats++;s.bossMask|=1<<b.id
         // Disarm the rest of this wave. Keep its star arcs, including the crest jump.
         for(const item of s.items)if(b.id!==4&&item.attack===b.id&&!item.done&&item.at>s.time&&(dragon||weekly||mission||item.at-s.time<10)){item.disarmed=true;s.disarmed++}
         s.victory={at:s.time,id:b.id};emit('defeat',b.id)
@@ -462,7 +493,7 @@
       s.elapsed+=step;s.time=offset+s.elapsed
       const pos=distance(s.time)
       s.speed=(pos-s.dist)/step;s.dist=pos;s.slide=Math.max(0,s.slide-step)
-      if(!trial&&!s.practice&&zone(s.time)!==s.stage&&!(mode==='d'&&s.time>=60)){
+      if((!trial||ghost)&&!s.practice&&zone(s.time)!==s.stage&&!((mode==='d'||ghost)&&s.time+1e-7>=60)){
         s.stage=zone(s.time)
         if(s.stage===0){s.lap++;s.lapMask=0;s.lapClears=0}
         emit('stage',s.stage)
@@ -471,6 +502,8 @@
         s.stage=s.picks.length+1;s.choices=drafts[s.picks.length];emit('draft')
       }
       encounter()
+      if(s.over)return
+      if(s.omen===0)s.magnet=Math.max(.1,s.magnet)
       for(const p of s.portals)if(!p.done&&s.time+1e-7>=p.at){
         p.done=true;p.lit=s.active>0
         if(p.lit){s.seals++;s.bonus+=300}
@@ -486,9 +519,15 @@
         if(o.kind==='ring'){
           if(Math.abs(dx)<24&&(o.band==='L'?s.slide>0&&s.y<4:o.band==='H'?s.y>=134:s.y>=58&&s.y<=115)){
             o.done=true;s.rings++;companion?.ring();nova?.ring()
+            if(final&&s.boss.sealed){s.boss.sealed=false;emit('armor',2)}
             if(s.boss?.type===2&&s.boss.id===4&&s.boss.hp)strike(s.boss,2)
             s.bonus+=100;emit('ring',o)
-          }else if(dx< -24){o.done=true;emit('ring_miss',o)}
+          }else if(dx< -24){
+            o.done=true;emit('ring_miss',o)
+            if(final&&s.boss.sealed&&++s.boss.missed===2){
+              s.over=true;emit('end','short');return
+            }
+          }
         }else if(o.kind==='crest'){
           if(Math.abs(dx)<26&&s.y+55>=o.y){
             o.done=true;s.medals|=1<<o.area;s.lapMask|=1<<o.area;s.bonus+=150
@@ -504,7 +543,7 @@
             o.done=true
             if(o.kind==='shield'){s.shield=1;emit('shield',o)}
             else {
-              s.stars++;s.combo++;companion?.star();nova?.star();fill(has(6)?5:2)
+              s.stars++;s.combo++;companion?.star();nova?.star();evolution?.star();fill(has(6)?5:2)
               if(hero===1&&s.evolved&&s.active>0&&++s.song%5===0&&s.boss?.hp)strike(s.boss,1)
               if(skills&&hero===1&&s.stars%rate===0){s.magnet=Math.max(2,s.magnet);ability()}
               s.max=Math.max(s.max,s.combo)
@@ -515,7 +554,7 @@
               s.bonus+=value;emit('star',{...o,points:value})
             }
           }else if(dx< -24&&!o.missed){if(companion)companion.miss();else s.combo=0;o.missed=true}
-        }else if(s.active>0&&!s.boss?.armor&&(hero===0||hero===3||hero===2&&s.evolved)&&dx<(hero===3?106:29)){
+        }else if(s.omen!==2&&s.active>0&&!s.boss?.armor&&(hero===0||hero===3||hero===2&&s.evolved)&&dx<(hero===3?106:29)){
           o.done=true;o.blown=true;emit('shatter',o);clear(o)
         }else if(Math.abs(dx)<(o.kind==='cone'?15:22)&&
           (o.kind==='bar'?!(s.slide>0&&s.y<4):
@@ -526,23 +565,27 @@
           if(s.boss?.id===4&&s.boss.type===1&&s.boss.hp)s.boss.hp=Math.min(s.boss.max,s.boss.hp+1)
           if(s.inv<=0){
             s.inv=1.1;if(has(10))s.energy=Math.min(100,s.energy+60)
-            if(s.shield){s.shield=0;companion?.block();nova?.block();emit('block')}
+            if(s.shield&&s.omen!==1){s.shield=0;companion?.block();nova?.block();evolution?.block();emit('block')}
             else{s.hp--;s.combo=0;s.lastHit=o.kind;emit('hurt',o.kind);companion?.hurt()}
           }
         }else if(dx< -23){o.done=true;clear(o)}
       }
       while(s.items.length&&s.items[0].x<s.dist-400)s.items.shift()
       s.score=Math.floor((Math.floor((s.dist-distance(offset))/10)+s.bonus)*(s.rainbow?1.25:1))
+      if(s.omen===1)s.shield=0
+      if(ghost)X.sample(s)
       if(abyss&&s.hp&&s.elapsed+1e-7>=s.until){
         if(s.boss?.hp){s.over=true;s.won=false;s.mutantFailed=true;emit('end','short');return}
         s.floors++
         s.choices=[0,2,4].map(id=>id+Number(rand()<.5))
         if(companion)B.checkpoint(s)
+        if(evolution)X.checkpoint(s)
         emit('floor',s.floors);return
       }
-      const celebrated=(dragon||weekly)&&s.victory&&s.time-s.victory.at>=2.05
+      const celebrated=(dragon||weekly||final)&&s.victory&&s.time-s.victory.at>=2.05
       if(!s.hp||celebrated||(trial?s.elapsed+1e-7>=(mission?.duration||s.island?.duration||trials[trial].duration):s.practice?s.time+1e-7>=marks[practice+1]:mode==='d'&&s.time+1e-7>=length)){
-        s.over=true;s.won=!!s.hp&&(mission?s[mission.key]>=mission.goal:(rift||expedition)?s[s.island.key]>=s.island.goal:weekly?s.defeats>0:trial==='rings'?s.rings>=9:trial==='duel'?s.bossMask===3:trial==='secret'?s.seals>=2:dragon?s.bossMask===4:true)
+        s.over=true;s.won=!!s.hp&&(mission?s[mission.key]>=mission.goal:(final||rift||expedition)?s[s.island.key]>=s.island.goal:weekly?s.defeats>0:trial==='rings'?s.rings>=9:trial==='duel'?s.bossMask===3:trial==='secret'?s.seals>=2:dragon?s.bossMask===4:true)
+        if(ghost)X.seal(s)
         emit('end',s.won?'finish':s.hp?'short':'collision')
       }
     }
@@ -558,7 +601,7 @@
   cues.fuse1=[220,440,660,880,554,1108,1318,1760]
   cues.fuse2=[659,988,1318,1175,1480,1760,1976,2349]
   cues.victory=[523,659,784,1046,784,1046,1318,1568]
-  const api={N,B,D,V,combo,deck,schools,tints,perks,evolutions,cues,distance,heroes,moves,bosses,trials,ranks,rank,awards,daily,parseLink,create,length,marks,areas,medals,kits,locks,xpLevels,level,count,owns,xpFor,titles,zone}
+  const api={X,N,B,D,V,combo,deck,schools,tints,perks,evolutions,cues,distance,heroes,moves,bosses,trials,ranks,rank,awards,daily,parseLink,create,length,marks,areas,medals,kits,locks,xpLevels,level,count,owns,xpFor,titles,zone}
   if(typeof module!=='undefined')module.exports=api
   else root.Track=api
 })(typeof window==='undefined'?{}:window)

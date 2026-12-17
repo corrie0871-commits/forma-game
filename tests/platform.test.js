@@ -164,3 +164,22 @@ test('tourist tap-through from a blank save earns a legend, fuses, and advances 
  tap(195,490,'sailNext');frame();assert.equal(g.inspect().run.tour.index,1)
  assert.equal(build(save(),true).g.inspect().stats.nova.cleared,1)
 })
+test('guest layout supports awakening, tempering, boss entry, a ghost retry and local recovery by touch',()=>{
+ const {g,save}=build({v:1,bonds:{xp:[80,0,0]},depth:{dust:15},nova:{book:[{mask:1}]}},true)
+ let t=10
+ const frame=()=>g.frame(t+=50)
+ function tap(action){
+  frame()
+  const b=g.inspect().buttons.find(b=>b.a===action)
+  assert.ok(b,action);assert.equal(g.hit(b.x+b.w/2,b.y+b.h/2),action)
+  g.action(action)
+ }
+ for(const a of ['depth','ascend','awaken','temper','temper','align','throne','eclipse'])tap(a)
+ assert.equal(g.inspect().run.resonance,true)
+ for(let i=0;i<180;i++)frame()
+ tap('throne');tap('race');tap('ghost')
+ for(let i=0;i<180;i++)frame()
+ const pb=save().eclipse.ghost
+ assert.ok(pb.score);assert.equal(build(save(),true).g.inspect().stats.eclipse.ghost.score,pb.score)
+ tap('play');assert.equal(g.inspect().run.seed,E.X.track)
+})

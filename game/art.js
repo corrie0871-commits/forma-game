@@ -1043,6 +1043,94 @@ function waypoint(c,x,y,u,i,t,col){
  }
  c.restore()
 }
-const art={mutant,artifact,fusion,waypoint,pet,regalia,whale,deepSky,atoll,shard,archipelago,island,relic,dragon,shrine,rune,eclipse,portal,crown,power,fireworks,gem,mask,crest,fabrics,badges,rect,panel,label,diamond,pixel,runner,title,track,item,ink,cream,lime,sun,coral}
+// Each evolved silhouette reads at track scale as well as in the observatory.
+function spirit(c,x,y,z,i,t,progress=1,resonance=false){
+ const color=['#77ffcf','#ffb43b','#99ccff'][i],edge=['#1598ab','#de445b','#894cf2'][i]
+ const f=Math.min(1,progress),a=Math.sin(t*5+i)
+ c.save();c.translate(x,y);c.scale(z,z)
+ if(f<1){
+   c.save();c.globalAlpha=1-f
+   for(let j=0;j<18;j++){
+    const angle=j*2.399+t,r=(8+j%5*3)*f+5
+    diamond(c,r*Math.cos(angle),r*Math.sin(angle),1+j%3,j%2?color:cream)
+   }
+   c.restore()
+ }
+ c.save();c.scale(f,f)
+ for(const sign of [-1,1]){
+  c.save();c.scale(sign,1)
+  for(let j=0;j<3;j++){
+   c.save()
+   c.translate(5,j*2-1)
+   c.rotate((i===0?-.74:i===1?-.92:-.22)+.41*j+.15*a)
+   const n=12-j+(i===2?3:0)
+   rect(c,0,-2,n,5,ink);rect(c,n-1,-4,3,5,ink)
+   rect(c,0,-1,n,3,edge);rect(c,n-2,-3,3,4,color)
+   rect(c,1,-1,n-2,2,color);rect(c,n-4,-1,3,1,cream)
+   if(i===1){rect(c,8,-4,4,3,edge);rect(c,10,-5,4,2,cream)}
+   if(i===2)diamond(c,n+2,-3,1.7,cream)
+   c.restore()
+  }
+  c.restore()
+ }
+ if(resonance){
+  for(let j=0;j<16;j++){
+   const a=t*1.7+j*Math.PI/8
+   diamond(c,Math.cos(a)*20,Math.sin(a)*14,j%4?.6:1.7,j%4?color:sun)
+  }
+ }
+ c.restore()
+ pet(c,0,0,1+.23*Math.sin(f*Math.PI),i,3,t)
+ if(i===0){rect(c,-6,-14,12,1,sun);rect(c,-4,-15,8,1,cream)}
+ if(i===1)for(const sign of [-1,1]){rect(c,sign*6-1,-13,3,5,sun);rect(c,sign*7-1,-15,2,4,cream)}
+ if(i===2)for(let j=0;j<5;j++)diamond(c,(j-2)*3,-11-Math.sin(j*.785)*4,1.7,j%2?color:sun)
+ diamond(c,0,-13+a,2.1,cream);c.restore()
+}
+// Moving feather plates fold out from the eclipse as the constellation changes.
+function phoenix(c,x,y,size,t,b,flash=false,age=2){
+ const n=b.phase-1,col=['#ff94ae','#84edff','#ffcc51'][n],shade=['#b33d80','#5267d9','#eb453f'][n]
+ const fan=Math.sin(4*t)*.14,shift=Math.max(0,1-age/1.08)
+ c.save();c.translate(x,y);c.scale(size/68,size/68)
+ if(shift>0){
+   c.save();c.globalAlpha=shift
+   for(let j=0;j<26;j++){
+    const a=j*2.4+t,r=19+(1-shift)*(41+j%5*7)
+    diamond(c,r*Math.cos(a),r*.78*Math.sin(a),j%3+2,j%2?col:cream)
+   }
+   c.restore()
+ }
+ for(const [r,color] of [[29,shade],[26,col],[23,'#211439']]){
+  c.beginPath();c.arc(0,-2,r,0,Math.PI*2);c.fillStyle=color;c.fill()
+ }
+ for(let j=0;j<12;j++){
+   const a=t*.67+j*Math.PI/6
+   diamond(c,30*Math.cos(a),-2+30*Math.sin(a),j%3?1.6:3.4,cream)
+ }
+ for(const dir of [-1,1]){
+  c.save();c.scale(dir,1)
+  for(let j=0;j<4+n;j++){
+   c.save();c.translate(9,8-j*2)
+   c.rotate(.89-j*(.45-.017*n)+fan-shift*.55)
+   const len=19+j*3+n*2
+   rect(c,0,-5,len,11,ink);rect(c,len-2,-8,6,10,ink)
+   rect(c,1,-3,len-1,7,shade);rect(c,5,-3,len-5,4,col)
+   rect(c,len-4,-6,6,7,col);rect(c,len,-8,3,5,flash?col:cream)
+   rect(c,len-10,-3,8,2,cream);c.restore()
+  }
+  for(let j=0;j<4;j++){
+   rect(c,2*j,-13-j*3,5,13,ink);rect(c,2*j+1,-12-j*3,3,9,col)
+  }
+  rect(c,0,-9,15,18,ink);rect(c,0,-6,13,12,flash?cream:shade)
+  rect(c,3,-3,8,5,ink);rect(c,7,-5,7,4,ink)
+  rect(c,5,-2,5,3,cream);rect(c,9,-4,3,3,col)
+  rect(c,5,5,7,5,col);rect(c,2,10,6,4,cream)
+  if(b.armor||b.sealed)for(let j=0;j<3;j++)rect(c,11+j*2,-8+j*4,6,7,'#a5eeff')
+  c.restore()
+ }
+ rect(c,-4,4,8,9,ink);rect(c,-3,5,6,5,sun);rect(c,-1,10,2,4,'#ff9258')
+ diamond(c,0,-10,6,cream);diamond(c,0,-10,3,shade)
+ c.restore()
+}
+const art={spirit,phoenix,mutant,artifact,fusion,waypoint,pet,regalia,whale,deepSky,atoll,shard,archipelago,island,relic,dragon,shrine,rune,eclipse,portal,crown,power,fireworks,gem,mask,crest,fabrics,badges,rect,panel,label,diamond,pixel,runner,title,track,item,ink,cream,lime,sun,coral}
 if(typeof module!=='undefined')module.exports=art;else root.Art=art
 })(typeof window==='undefined'?{}:window)

@@ -67,7 +67,7 @@ function forge(d,v,V,i){
  return true
 }
 // A floor contains one of several rhythms. After a high jump allow time to land.
-function floor(n,rand){
+function floor(n,rand,fast=false){
  const elite=n%3===0,patterns=n<=2?['CSCGWS','WCSCGS','SGCWSC']:elite?['GSWSGWCS','WGSWCGWS','SWGWSGWC']:['SWCGWSG','WCGSWCS','GWSGCSW','SGWCGSW']
  let row=patterns[Math.floor(rand()*patterns.length)]
  // Seeded splits keep later runs varied even after the speed limit is reached.
@@ -77,19 +77,22 @@ function floor(n,rand){
    if(n>=7&&rand()<.5)row=Array.from(row).reverse().join('')
  }
  if(elite)row=row.slice(0,2)+'LMH'[Math.floor(rand()*3)]+row.slice(2,6)+'HML'[Math.floor(rand()*3)]+row.slice(6)
- const gap=Math.max(1.04,1.68-.06*(n-1)-(elite?.06:0))
+ const gap=Math.max(1.04,1.68-(fast?.24:0)-.06*(n-1)-(elite?.06:0))
  const beats=[];let at=1.85
  for(const kind of row){
    beats.push([at,kind])
    at+=Math.max(gap+(n>=7?.16*rand():0),'GH'.includes(kind)?1.35:'SL'.includes(kind)?1.02:1.14)
  }
+ // At the spacing cap, a final precision gate keeps Gale meaningful.
+ // Append after generation so the next floor draws the same seed.
+ if(fast&&n>=10)beats.push([at,'W'])
  return {beats,elite,duration:beats[beats.length-1][0]+.88}
 }
 function bank(d,s){
  if(s.banked>=s.floors)return 0
  const clean=s.impacts===s.floorHits
  const wager=(s.boon===4&&clean?2:s.boon===5&&s.stars-s.floorStars>=22?1:0)
- const prize=1+Number(clean)+Number(s.elite)*2+wager+s.rings-s.floorRings+(s.eventDust||0)
+ const prize=1+Number(clean)+Number(s.elite)*2+wager+s.rings-s.floorRings+(s.eventDust||0)+(s.omenDust||0)
  s.banked=s.floors;s.lastDust=prize;s.earned+=prize
  d.dust+=prize;d.best=Math.max(d.best,s.floors);d.score=Math.max(d.score,s.score)
  return prize

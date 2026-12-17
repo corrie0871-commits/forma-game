@@ -7,6 +7,15 @@ function summarize(events){
  const avg=(k,field)=>{const a=rows(k).map(e=>e[field]).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
  const starts=rows('run_start'),ends=rows('run_end')
  return {trialEnds:challenges.length,trialWins:challenges.filter(e=>e.result==='finish').length,
+   awakenings:runs.filter(e=>e.name==='eclipse_growth'&&e.action==='awaken').length,
+   tempers:runs.filter(e=>e.name==='eclipse_growth'&&e.action==='temper').length,
+   resonanceStarts:runs.filter(e=>e.name==='run_start'&&e.resonance).length,
+   omens:[0,1,2,3,4].map(id=>runs.filter(e=>e.name==='abyss_omen'&&e.id===id).length),
+   phoenixStages:[1,2,3].map(i=>runs.filter(e=>e.trial==='eclipse'&&(i===1?e.name==='run_start':e.name==='phoenix_phase'&&e.phase===i)).length),
+   phoenixWins:runs.filter(e=>e.name==='depth_end'&&e.trial==='eclipse'&&e.won).length,
+   ghostEnds:runs.filter(e=>e.name==='ghost_finish').length,
+   ghostRetries:runs.filter(e=>e.name==='replay'&&e.trial==='ghost').length,
+   ghostImprovements:runs.filter(e=>e.name==='ghost_finish'&&e.oldBest>0&&e.improved).length,
    abyssFloors:runs.filter(e=>e.name==='abyss_floor').length,
    abyssStarts:runs.filter(e=>e.name==='run_start'&&e.trial==='abyss').length,
    weeklyWins:runs.filter(e=>e.name==='depth_end'&&e.trial==='weekly'&&e.won).length,

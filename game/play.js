@@ -1,13 +1,13 @@
 ;(function(root){
 function mount(env,E,A){
- const V=E.V,D=E.D,B=E.B,N=E.N
+ const X=E.X,V=E.V,D=E.D,B=E.B,N=E.N
  const {c,bay}=env,{rect,panel,label,diamond,pixel,runner,title,track,item,ink,cream,lime,sun,coral}=A
  let W,H,u,ground,playerX,small,buttons=[],phase='home',game,mode='c',clock=0,last=0,particles=[],feedback='',until=0
  let challenge=E.parseLink(env.hash||''),record=false,endAt=0,helpFrom,frames=0,seconds=0,day=E.daily()
  let previous=null,oldBest=0,passed=false,trail=[],nextMessage=0,attempt=0
  let practice=-1,gain=0,before=1,unlocked=false,baseU=1,selected=0
  let trial='',bounty=false,reward=null,guestHero=-1
- let savedNova
+ let savedNova,savedEclipse,focus=0,bloom=-10
  let stats={v:1,bonds:B.load(null,day),depth:D.load(null,day),voyage:V.load(null,day),hero:0,crystals:0,training:[0,0,0,0,0],wins:0,streak:0,bestStreak:0,records:{chapter:0,rings:0,duel:0,secret:0,dragon:0},xp:0,medals:0,kit:0,best:0,day:'',today:0,runs:0,sound:true}
  try{const data=env.load();if(data&&data.v===1){
   for(const k of ['best','today','runs','xp','crystals'])if(Number.isSafeInteger(data[k])&&data[k]>=0)stats[k]=data[k]
@@ -20,13 +20,14 @@ function mount(env,E,A){
   stats.hero=data.hero===4&&V.moon(stats.voyage)?4:E.heroes[safe(data.hero)]?.cost<=stats.crystals?safe(data.hero):0
   stats.training=stats.training.map((_,i)=>safe(data.training?.[i]))
   stats.bonds=B.load(data.bonds,day,stats.training,stats.voyage,stats.depth)
-  savedNova=data.nova
+  savedNova=data.nova;savedEclipse=data.eclipse
   stats.wins=safe(data.wins)&15
   for(const k of Object.keys(E.trials))stats.records[k]=safe(data.records?.[k])
   stats.day=String(data.day);stats.sound=data.sound!==false
  }}catch{}
- const v=stats.voyage,d=stats.depth,p=stats.bonds,tabs=['atlas','vault','builds'],bondPages=['pets','tree','season'],deepPages=['depth','forge','isles','boons'],pages=['map','gear','quests','moon',...deepPages.slice(0,3),...bondPages,...tabs]
+ const v=stats.voyage,d=stats.depth,p=stats.bonds,horizons=['ascend','throne','race'],tabs=['atlas','vault','builds'],bondPages=['pets','tree','season'],deepPages=['depth','forge','isles','boons'],pages=[...horizons,'map','gear','quests','moon',...deepPages.slice(0,3),...bondPages,...tabs]
  const z=stats.nova=N.load(savedNova,p)
+ const m=stats.eclipse=X.load(savedEclipse,p,z)
  z.slots=z.slots.map(r=>N.validBuild(stats,r,E)?r:null)
  let stop=Math.min(z.cleared,2),artifact=Math.max(0,z.active),overwrite=-1,notice=''
  function seasonReset(){B.reset(p,E.daily());N.reset(z,p);stop=Math.min(stop,z.cleared)}
@@ -44,10 +45,10 @@ function mount(env,E,A){
  if(challenge)mode=challenge.mode
  const event=(name,detail={})=>env.event(name,{mode,practice,trial,chapter:trial==='chapter'?node:-1,hero:guestHero<0?stats.hero:guestHero,...detail})
  function persist(){try{env.save(stats)}catch{event('storage_error')}}
- function state(){buttons=[];env.state({phase,stop,tourNext:game?.s.tour?.index<2&&game.s.won,unlockedStops:z.cleared,artifact,mask:z.book[artifact].mask,encounter:game?.s.encounter,wardrobe:p.wardrobe,mode,trial,node,bounty,route,recipe,canIsland:routeOpen(route),tasks:phase==='quests'?V.quests(v.day).map((q,i)=>[q.title,v.paid&(1<<i)?'':V.ready(v,i)?'claim':'go']):[],unlocked:V.frontier(v),moon:V.moon(v),canNext:game?.s.won&&node<11,choices:game?.s.choices,sound:stats.sound,challenge,skills:game?.s.skills,secret:!!(stats.wins&2),practice:practice>=0})}
+ function state(){buttons=[];env.state({phase,offers:game?.s.offers,stop,tourNext:game?.s.tour?.index<2&&game.s.won,unlockedStops:z.cleared,artifact,mask:z.book[artifact].mask,encounter:game?.s.encounter,wardrobe:p.wardrobe,mode,trial,node,bounty,route,recipe,canIsland:routeOpen(route),tasks:phase==='quests'?V.quests(v.day).map((q,i)=>[q.title,v.paid&(1<<i)?'':V.ready(v,i)?'claim':'go']):[],unlocked:V.frontier(v),moon:V.moon(v),canNext:game?.s.won&&node<11,choices:game?.s.choices,sound:stats.sound,challenge,skills:game?.s.skills,secret:!!(stats.wins&2),practice:practice>=0})}
  function announce(text){feedback=text;until=clock+1.15;env.say(text)}
  function sound(name,n){if(stats.sound)env.audio(name,n)}
- function best(){if(trial)return stats.records[trial];return mode==='c'?stats.best:stats.day===String(game?.s.seed||challenge?.seed||day)?stats.today:0}
+ function best(){if(trial)return stats.records[trial]||0;return mode==='c'?stats.best:stats.day===String(game?.s.seed||challenge?.seed||day)?stats.today:0}
  function burst(x,y,col,n=12){
   if(env.still)return
   for(let i=0;i<n;i++)particles.push({x,y,col:i%3?col:cream,vx:Math.random()*140-95,vy:-Math.random()*105-40,life:.3+Math.random()*.2})
@@ -62,6 +63,8 @@ function mount(env,E,A){
     flash=clock;sound('sky');burst(-24,s.y+50,B.pets[d][1],15)
     event('pet_assist',{pet:d,level:s.bond});announce(B.pets[d][0]+' · '+B.pets[d][2])
   }
+  if(type==='omen'){sound('sky');event('abyss_omen',{id:d,floor:s.floors+1})}
+  if(type==='transform'){sound('fuse'+(d-1));env.vibrate();event('phoenix_phase',{phase:d,hp:s.hp})}
   if(type==='rescue'){sound('shield');announce('余生 · 保住最后一心！')}
   if(type==='pact'){sound('sky');event('abyss_event',{id:d,floor:s.floors+1})}
   if(type==='floor'){
@@ -71,7 +74,7 @@ function mount(env,E,A){
     if(d===4&&!v.marks[5]&&s.firstBest<4)s.newPet=2
     event('bond_bank',{xp:bond.xp,pet:s.pet,level:s.bond,eventDust:s.eventDust,season:B.completed(p)})
     persist();sound('victory');env.vibrate()
-    phase='boons';until=0;event('abyss_floor',{floor:d,earned:s.lastDust,mutation:s.boss?.type,clean:s.impacts===s.floorHits,score:s.score});state()
+    phase='boons';until=0;event('abyss_floor',{floor:d,earned:s.lastDust,omenDust:s.omenDust,mutation:s.boss?.type,clean:s.impacts===s.floorHits,score:s.score});state()
   }
   if(type==='boon'){event('abyss_boon',{id:d});sound('sky')}
   if(type==='set'){pulse=clock;sound('shield');event('suit_trigger',{id:d});burst(0,s.y+30,D.sets[d][5],18)}
@@ -132,6 +135,8 @@ function mount(env,E,A){
     const accessible=s.level&&D.routes.map((r,i)=>routeOpen(i))
     const partner=s.chapter===2?1:s.chapter===5?2:0,had=B.owns(v,d,partner)
     reward=E.awards(s,stats,E.daily());gain=reward.xp
+    if(s.trial==='eclipse')reward.deep.dust=X.finish(m,s,stats.depth)
+    if(s.replay)event('ghost_finish',{improved:X.record(m,s),oldBest,score:s.score,seconds:s.time})
     if(s.tour)reward.deep.dust=loot(s)?.dust||0
     if(!had&&B.owns(v,d,partner))s.newPet=partner
     if(reward.bonds)event('bond_end',{xp:s.bondXP,pet:s.pet,level:s.bond,assists:s.assists,prize:s.prize,season:B.completed(p)})
@@ -162,15 +167,17 @@ function mount(env,E,A){
    const lastRun=phase==='end'?game.s:null
    const retry=lastRun&&!fresh
    let seed=retry?lastRun.seed:challenge?.seed||(mode==='d'&&!trial?Number(day):1+Math.floor(Math.random()*4294967294))
+   if(trial==='ghost')seed=X.track
    if(trial==='weekly')seed=D.week(day).seed
    if(fresh&&lastRun&&seed===lastRun.seed)seed=seed%4294967294+1
-   previous=retry?{score:lastRun.score,dist:lastRun.dist,crash:!lastRun.hp}:null
+   previous=retry&&trial!=='ghost'?{score:lastRun.score,dist:lastRun.dist,crash:!lastRun.hp}:null
    if(lastRun)event('replay',{same:!!retry,delayMs:Math.round((clock-endAt)*1000),score:lastRun.score})
    attempt=retry?attempt+1:1;passed=false;trail=[];nextMessage=0
    const hero=guestHero<0?stats.hero:guestHero
-   env.loadScenes?.();game=E.create(mode,seed,notify,practice,{bonds:p,nova:z,stop,trial,hero,chapter:node,gear:v.gear,day,route,suit:d.suit,training:stats.training[hero]});phase=game.s.choices?'draft':'run';particles=[];flash=-10;until=0;frames=seconds=last=0
+   env.loadScenes?.();game=E.create(mode,seed,notify,practice,{bonds:p,nova:z,eclipse:m,stop,trial,hero,chapter:node,gear:v.gear,day,route,suit:d.suit,training:stats.training[hero]});phase=game.s.choices?'draft':'run';particles=[];flash=-10;until=0;frames=seconds=last=0
    if(trial==='abyss')game.s.firstBest=d.best
-   sound('start');event('run_start',{seed,route,stop,item:game.s.item,trait:game.s.trait,pet:game.s.pet,tree:game.s.pet!=null?[...p.trees[hero]]:undefined,suit:game.s.suit,tryHero:guestHero>=0,attempt,challenge:!!challenge,first:stats.runs===0});if(game.s.choices)notify('draft');else state()
+   if(trial==='eclipse')notify('boss',5)
+   sound('start');event('run_start',{seed,route,stop,awake:game.s.awake,resonance:game.s.resonance,rank:game.s.rank,item:game.s.item,trait:game.s.trait,pet:game.s.pet,tree:game.s.pet!=null?[...p.trees[hero]]:undefined,suit:game.s.suit,tryHero:guestHero>=0,attempt,challenge:!!challenge,first:stats.runs===0});if(game.s.choices)notify('draft');else state()
  }
  function pause(){if(phase==='run'){phase='pause';state();event('pause')}}
  function resume(){phase='run';last=0;state()}
@@ -188,6 +195,7 @@ function mount(env,E,A){
    }
    V.reset(v,E.daily());D.rollover(d,E.daily());seasonReset()
    notice='';overwrite=-1
+   if(a==='ascend'&&!horizons.includes(phase))focus=phase==='pets'?petIndex:p.pet
    if(a==='atlas'&&phase!==a)stop=Math.min(2,z.cleared)
    if(a==='vault'&&phase!==a)artifact=justFound??Math.max(0,z.active)
    if(a==='pets'&&phase!=='pets')petIndex=p.pet
@@ -197,12 +205,29 @@ function mount(env,E,A){
   }
   if(pages.includes(phase)&&['back','pause'].includes(a)){
    if(phase==='map')home()
-   else action(tabs.includes(phase)||bondPages.includes(phase)?'depth':deepPages.includes(phase)?backTo():'map')
+   else action(horizons.includes(phase)||tabs.includes(phase)||bondPages.includes(phase)?'depth':deepPages.includes(phase)?backTo():'map')
    return
   }
   if(phase==='end'&&a==='sailNext'&&game.s.tour&&game.s.won&&game.s.tour.index<2&&clock-endAt>.18){
    if(game.s.tour.id!==B.cycle(E.daily()).id){action('atlas');return}
    stop=game.s.tour.index+1;phase='atlas';start();return
+  }
+  if(phase==='throne'&&a==='eclipse'||phase==='race'&&a==='ghost'||phase==='ascend'&&a==='abyss'){
+   challenge=null;env.clearHash();trial=a;start();return
+  }
+  if(phase==='ascend'&&(/^pair[0-2]$/.test(a)||['awaken','temper','align'].includes(a))){
+   if(/^pair[0-2]$/.test(a)){focus=+a.slice(-1);bloom=-10;state();return}
+   if(a==='awaken'&&B.owns(v,d,focus)&&X.awaken(m,p,focus)){
+    p.pet=focus;bloom=clock;sound('fuse'+focus);env.vibrate()
+   }else if(a==='temper'&&X.temper(m,z,d,focus)){
+    sound('victory');env.vibrate()
+   }else if(a==='align'&&B.owns(v,d,focus)&&(m.awake&(1<<focus))){
+    if(p.pet===focus&&(z.active===focus||!z.book[focus].mask)){action('pets');return}
+    p.pet=focus
+    if(z.book[focus].mask)N.equip(z,focus,z.book[focus].chosen)
+    sound('sky')
+   }else return
+   persist();event('eclipse_growth',{action:a,i:focus,rank:m.ranks[focus]});state();return
   }
   if(phase==='atlas'){
    if(/^stop[0-2]$/.test(a)){stop=+a.slice(-1);state();return}
@@ -358,7 +383,7 @@ function mount(env,E,A){
   }
   if(a==='shuffle'&&phase==='end'&&!trial&&mode==='c'&&practice<0&&!challenge&&clock-endAt>.18){start(true);return}
   if(a!=='play')return
-  if(phase==='home'||(phase==='end'&&clock-endAt>.18))start(phase==='end'&&['dragon','abyss'].includes(trial))
+  if(phase==='home'||(phase==='end'&&clock-endAt>.18))start(phase==='end'&&['dragon','abyss','eclipse'].includes(trial))
   else if(phase==='run')game.jump()
   else if(phase==='pause')resume()
   else if(phase==='help')action('help')
@@ -391,7 +416,13 @@ function mount(env,E,A){
     if(bg.width&&(bg!==bay||env.ready()))c.drawImage(bg,dx,Math.min(0,bh-bw/2)*.58,bw,bw/2)
   }
   rect(c,0,0,W,H,'#50c1f6')
-  if(s?.tour){
+  if(s?.trial==='eclipse'){
+    A.deepSky(c,W,ground,env.still?0:s.time,s.stage)
+    const a=env.still?1:s.time-s.boss.shift
+    if(a<.8){
+      c.save();c.globalAlpha=.28*(1-a/.8);rect(c,0,0,W,ground,['','#ff8cb6','#42e9ff','#ff9954'][s.stage]);c.restore()
+    }
+  }else if(s?.tour){
     backdrop(area)
     const color=B.themes[s.tour.theme][1]
     for(let i=0;i<22;i++)diamond(c,((i*127+W)-(env.still?0:s.dist*.19)%W)%W,ground*.21+(i*73+t*12)%(ground*.57),2+i%4,color)
@@ -400,9 +431,9 @@ function mount(env,E,A){
   else if(s?.level?.boss===2||s?.trial==='dragon'&&s.stage===3)A.shrine(c,W,ground,env.still?0:s.time,s.boss?.phase===2)
   else if(s?.trial==='secret')A.eclipse(c,W,ground,env.still?0:s.elapsed)
   else{
-  const age=s?.trial?s.elapsed-(s.trial==='dragon'?9:11):s?s.time%60-E.marks[area]:0
+  const age=s?.trial&&!s.replay?s.elapsed-(s.trial==='dragon'?9:11):s?s.time%60-E.marks[area]:0
   if(s&&!s.level&&s.trial!=='rings'&&!env.still&&age>=0&&age<.7&&s.elapsed>.71&&s.time<60*s.lap){
-    backdrop(s.trial?1:(area+3)%4);c.globalAlpha=age/.7
+    backdrop(s.trial&&!s.replay?1:(area+3)%4);c.globalAlpha=age/.7
   }
   backdrop(area);c.globalAlpha=1
   if(!env.still&&area)for(let i=0;i<24;i++){
@@ -485,7 +516,8 @@ function mount(env,E,A){
   else if(home||s.pet!=null){
     const id=home?p.pet:s.pet
     const x=Math.max(19,px-(home?24:34)*scale),y=py-(home?49:50)*scale
-    A.pet(c,x,y,Math.min(home?2.5:1.85,scale*1.26),id,home?B.level(p.xp[id]):s.bond,pt,env.still?0:Math.max(0,1-(clock-flash)*1.6))
+    if(home?m.awake&(1<<id):s.awake)A.spirit(c,Math.max(26,x),y,Math.min(home?2:1.43,scale),id,pt,1,home?z.active===id&&m.ranks[id]>=2:s.resonance)
+    else A.pet(c,x,y,Math.min(home?2.5:1.85,scale*1.26),id,home?B.level(p.xp[id]):s.bond,pt,env.still?0:Math.max(0,1-(clock-flash)*1.6))
     if(phase==='home'&&!challenge)buttons.push({a:'pets',x:x-22,y:y-23,w:44,h:46})
   }
   if(s?.suit>=0&&d.glow&(1<<s.suit)){
@@ -514,6 +546,16 @@ function mount(env,E,A){
   }
   if(s?.active>0)A.power(c,px,py-(s.slide>0&&!s.y?13:25)*u,u,s,env.still)
   if(s?.inv>0&&!s.active&&!env.still&&Math.floor(s.inv*10)%2)c.globalAlpha=.5
+  if(s?.replay&&m.ghost&&phase==='run'){
+    const ghost=X.pose(m.ghost,s.time)
+    if(!ghost.done){
+      const x=Math.max(20,px-38*u),y=ground-ghost.y*u
+      c.save();c.globalAlpha=.52
+      runner(c,x,y,scale,s.time*17,ghost.y>0,0,2,ghost.slide,0)
+      c.restore()
+      panel(c,x-17,y-80*u,34,18,'#213967',5,1,1);label(c,'最佳',x,y-70*u,11,'#baf6ff')
+    }
+  }
   runner(c,px,py,scale,home?t*9+.95:s.time*17,s?.y>0,s?.inv,stats.kit,s?.slide>0&&!s.y,s?.hero??stats.hero)
   c.restore()
   if(stats.wins&4)A.crown(c,px,py-(s?.slide>0&&!s.y?25:45)*scale,scale*.82)
@@ -611,10 +653,14 @@ function mount(env,E,A){
     if(H>260){
     panel(c,sx-65,top+54,130,46,cream,8,2,2)
     if(s.trial){
-      if(s.deep){
+      if(s.replay){
+        const g=X.pose(m.ghost,s.time),delta=g?X.difference(m.ghost,s.replay):0
+        label(c,g?g.done?'已过幽灵终点':'最佳  '+m.ghost.score:'首次计分',sx,top+67,14)
+        label(c,g?delta===0?'与最佳持平':(delta>0?'领先 ':'落后 ')+Math.abs(delta)+' 分':'留下你的幽灵',sx,top+87,13,delta<0?'#a43646':'#126959')
+      }else if(s.deep){
         const l=s.island
         label(c,l?l.name:s.week?'本周 · '+s.week.name:(s.elite?'精英':'深渊')+' · 第 '+(s.floors+1)+' 层',sx,top+67,14)
-        label(c,l?(l.key==='rings'?'穿环 ':l.key==='defeats'?'击败首领 ':'蓝门 ')+s[l.key]+' / '+l.goal:s.week?'每周世界首领':s.pact!=null?['通关 +5 砂','通关 +3 砂','护盾补给',s.impacts===s.floorHits?'零碰撞 +5 砂':'契约已破',s.casts===s.pactCasts?'不开大 +3 砂':'契约已破','借月之光','通关 +12 亲密','拾星 '+(s.stars-s.floorStars)+'/20','星光休憩'][s.pact]:'星砂 +'+s.earned+(s.boon===4?' · 无碰撞':s.boon===5?' · '+(s.stars-s.floorStars)+'/22':''),sx,top+87,13,'#983947')
+        label(c,s.trial==='eclipse'?'阶段 '+s.boss.phase+' / 3':s.omen!=null?X.omens[s.omen][0]:l?(l.key==='rings'?'穿环 ':l.key==='defeats'?'击败首领 ':'蓝门 ')+s[l.key]+' / '+l.goal:s.week?'每周世界首领':s.pact!=null?['通关 +5 砂','通关 +3 砂','护盾补给',s.impacts===s.floorHits?'零碰撞 +5 砂':'契约已破',s.casts===s.pactCasts?'不开大 +3 砂':'契约已破','借月之光','通关 +12 亲密','拾星 '+(s.stars-s.floorStars)+'/20','星光休憩'][s.pact]:'星砂 +'+s.earned+(s.boon===4?' · 无碰撞':s.boon===5?' · '+(s.stars-s.floorStars)+'/22':''),sx,top+87,13,'#983947')
       }else{
       label(c,s.level?s.level.code+' '+s.level.name:s.trial==='rings'?(s.rings>=9?'已达标':'还差 '+(9-s.rings)+' 环'):E.trials[s.trial].name,sx,top+67,14)
       label(c,s.level?V.goalText(s.level,s):s.trial==='dragon'?(s.rainbow?'三色 · 分数 ×1.25':s.evolved?(s.overdrive?'超载 · ':'进化 · ')+E.evolutions[s.hero][0]:s.picks.map(id=>E.perks[id][0]).join(' + ')):s.trial==='secret'?'点亮 '+s.seals+' / 3 · 需 2 门':s.trial==='duel'?'击退 '+s.defeats+' / 2':'每 3 环 +1 星晶',sx,top+87,13,'#983947')
@@ -639,7 +685,7 @@ function mount(env,E,A){
         label(c,name,W/2,cy,15,'#ffdc73')
       }
     }
-    if(s.skills&&!(s.trial==='dragon'&&s.victory))ultimate(s,top,tight)
+    if(s.skills&&!((s.trial==='dragon'||s.trial==='eclipse')&&s.victory))ultimate(s,top,tight)
     if(fight)battle(s,top,tight)
     if(!tight&&s.suit>=0&&(!fight||!small)&&H>410&&!s.active){
       const x=small?W/2:pad+78*k,y=small?top+132:top+155
@@ -693,7 +739,16 @@ function mount(env,E,A){
    button('home','返回首页',0,96,238,44,cream)
   }else{
    const s=game.s
-   if(s.deep)depthEnd(s,center)
+   if(s.replay){
+    center(!oldBest?'幽灵已记录':record?'刷新个人最佳！':s.score===oldBest?'追平个人最佳':'追逐我的幽灵',-146,24)
+    center(String(s.score),-96,44)
+    center(!oldBest?'下局可以挑战这次的自己':record?'超越原纪录 '+(s.score-oldBest)+' 分':'再得 '+(oldBest-s.score+1)+' 分就能刷新纪录',-51,16)
+    center(s.time.toFixed(1)+' 秒   ·   '+s.stars+' 星   ·   最高连击 '+s.max,-16,15)
+    center('+'+gain+' XP    +'+reward.crystals+' 星晶',14,15)
+    button('play','再追一次',0,64,269,46,lime,true,20)
+    button('race','幽灵竞速',-77,126,138,38,'#94e5ff',false,16)
+    button('home','返回首页',77,126,138,38,cream,false,16)
+   }else if(s.deep)depthEnd(s,center)
    else if(s.level)levelEnd(s,center)
    else{
    const target=challenge?.target??(previous?.score||oldBest)
@@ -740,18 +795,18 @@ function mount(env,E,A){
   }c.restore()
  }
  function ultimate(s,top,tight){
-  const move=E.moves[s.hero],h=E.heroes[s.hero],ready=s.energy===100&&!s.active
+  const move=E.moves[s.hero],h=E.heroes[s.hero],ready=s.omen!==0&&s.energy===100&&!s.active
   const linked=s.link===4&&!s.active||s.fused&&s.active>0
   const x=12,y=H-52,w=138,col=linked?B.pets[s.pet][1]:h.color,active=s.active>0
   if(s.link!=null){
    panel(c,x,y-26,w,22,s.link===4?'#ffdc68':ink,6,2,1)
-   label(c,s.link===4?'合体就绪':'合体',x+8,y-14,12,s.link===4?ink:cream,'left')
+   label(c,s.resonance?'✦ 共鸣':s.link===4?'合体就绪':'合体',x+8,y-14,12,s.link===4?ink:cream,'left')
    for(let i=0;i<4;i++)rect(c,x+65+17*i,y-19,13,9,i<s.link?B.pets[s.pet][1]:'#555879')
   }
   const pulse=env.still?0:Math.sin(s.elapsed*7)
   if(ready)panel(c,x-3,y-3,w+6,48,cream,12,2,3)
   panel(c,x,y,w,42,ready?col:ink,10,2,3)
-  const text=ready&&s.boss?.armor&&(s.hero===0||s.hero===3||s.pet===1)?'先破甲再开大':active?(linked?N.fusionName(s):move.name)+'  '+s.active.toFixed(1)+'s':ready&&linked?'合体 · '+N.fusionName(s):ready?move.name+(env.native||small?' · 释放':'  [F]'):'大招  '+s.energy+'%'
+  const text=s.omen===0?'本层封魔':ready&&s.boss?.armor&&(s.hero===0||s.hero===3||s.pet===1)?'先破甲再开大':active?(linked?N.fusionName(s):move.name)+'  '+s.active.toFixed(1)+'s':ready&&linked?'合体 · '+N.fusionName(s):ready?move.name+(env.native||small?' · 释放':'  [F]'):'大招  '+s.energy+'%'
   label(c,text,x+w/2,y+16,14,ready?ink:cream)
   rect(c,x+10,y+29,w-20,6,ready?cream:'#444664')
   rect(c,x+10,y+29,(w-20)*(active?s.active/s.duration:s.energy/100),6,ready?ink:col)
@@ -796,7 +851,8 @@ function mount(env,E,A){
    if(!env.still&&age<.48){
     const f=age/.48
     c.save();c.globalAlpha=1-f
-    if(b.id===4)A.mutant(c,mx,my-f*30,maskSize,t,b,f<.14)
+    if(b.id===5)A.phoenix(c,mx,my-f*30,maskSize,t,b,true)
+    else if(b.id===4)A.mutant(c,mx,my-f*30,maskSize,t,b,f<.14)
     else if(s.week)A.whale(c,mx,my-f*30,maskSize,t,s.week.type,true,f<.14)
     else A.mask(c,b.id,mx,my-f*30,maskSize*(1+.6*f),t,true,f<.14)
     for(let i=0;i<18;i++){
@@ -812,13 +868,14 @@ function mount(env,E,A){
    c.scale(k,k)
    panel(c,-108,-24,216,48,'#352050',10,3,4)
    A.crown(c,0,-22,1.6)
-   label(c,(b.id===4?N.mutations[b.type][0]:s.week?.name||E.bosses[b.id])+' 击破！  +'+[250,450,1000,1500,800][b.id],0,2,18,'#ffe675')
+   label(c,(b.id===5?'蚀日凰':b.id===4?N.mutations[b.type][0]:s.week?.name||E.bosses[b.id])+' 击破！  +'+[250,450,1000,1500,800,2000][b.id],0,2,18,'#ffe675')
    diamond(c,-95,0,7,hue);diamond(c,95,0,7,hue);c.restore()
    return
   }
   {
    const fx=mx+(flash?Math.sin(age*50)*4:0),fy=my+Math.sin(t*4)*3
-   if(b.id===4)A.mutant(c,fx,fy,maskSize,t,b,flash)
+   if(b.id===5)A.phoenix(c,fx,fy,maskSize,t,b,flash,env.still?2:s.time-b.shift)
+   else if(b.id===4)A.mutant(c,fx,fy,maskSize,t,b,flash)
    else if(s.week)A.whale(c,fx,fy,maskSize*1.28,t,s.week.type,b.phase===2,flash,b.armor)
    else A.mask(c,b.id,fx,fy,maskSize,t,b.phase===2,flash,b.armor)
    if(age<.31&&!env.still){
@@ -830,10 +887,10 @@ function mount(env,E,A){
   }
   const tx=small&&!narrow?x+22:x,ww=small&&!narrow?width-46:width
   panel(c,tx-ww/2,y-20,ww,40,'#24234b',9,2,2)
-  const text=b.id===4?N.mutations[b.type][0]+' · '+(b.armor?'破甲 '+b.armor:b.type===0?'反击！':b.type===1?'撞击回血':'穿环重击'):s.week?(b.phase===1&&b.hp===6?'星鲸 · 即将潜跃':(b.phase===2?'狂潮':'星鲸')+(b.armor?' · 手动躲 '+b.armor+' 击破甲':' · 反击！')):b.id===2?(b.phase===1&&b.hp===5?'烬日龙 · 即将狂暴':b.armor?(b.phase===2?'狂暴':'烬日龙')+' · 手动躲 '+b.armor+' 击破甲':b.phase===1?'烬日龙 · 破甲爆发':'狂暴 · 全力反击'):E.bosses[b.id]+(b.phase===2?' · 狂暴':' · 躲避反击')
+  const text=b.id===5?X.hint(b):b.id===4?N.mutations[b.type][0]+' · '+(b.armor?'破甲 '+b.armor:b.type===0?'反击！':b.type===1?'撞击回血':'穿环重击'):s.week?(b.phase===1&&b.hp===6?'星鲸 · 即将潜跃':(b.phase===2?'狂潮':'星鲸')+(b.armor?' · 手动躲 '+b.armor+' 击破甲':' · 反击！')):b.id===2?(b.phase===1&&b.hp===5?'烬日龙 · 即将狂暴':b.armor?(b.phase===2?'狂暴':'烬日龙')+' · 手动躲 '+b.armor+' 击破甲':b.phase===1?'烬日龙 · 破甲爆发':'狂暴 · 全力反击'):E.bosses[b.id]+(b.phase===2?' · 狂暴':' · 躲避反击')
   label(c,text,tx,y-6,small&&!narrow?12:14,cream)
   const unit=(ww-18)/b.max
-  for(let i=0;i<b.max;i++)rect(c,tx-ww/2+10+unit*i,y+5,unit-3,8,i<b.hp?flash?cream:b.phase===2?'#ff5359':hue:'#535477')
+  for(let i=0;i<b.max;i++)rect(c,tx-ww/2+10+unit*i,y+5,unit-3,8,i<b.hp?flash?cream:i<b.floor?'#9d88cb':b.phase===2?'#ff5359':hue:'#535477')
  }
  function lobby(){
    const k=Math.min(1.13,(W-22)/354,(H-22)/506),crew=phase==='crew'
@@ -986,6 +1043,23 @@ function mount(env,E,A){
   left(phase==='atlas'?N.maps[p.theme][0]:phase==='vault'?'传说宝库':'流派手册',-154,-242,22,color)
   button('back','返回',124,-245,70,30,cream,false,14)
   tabs.forEach((id,i)=>button(id,['赛季冒险','传说装备','流派切换'][i],(i-1)*107,-193,99,34,id===phase?lime:'#afaddf',false,15))
+  if(phase==='throne'&&a==='eclipse'||phase==='race'&&a==='ghost'||phase==='ascend'&&a==='abyss'){
+   challenge=null;env.clearHash();trial=a;start();return
+  }
+  if(phase==='ascend'&&(/^pair[0-2]$/.test(a)||['awaken','temper','align'].includes(a))){
+   if(/^pair[0-2]$/.test(a)){focus=+a.slice(-1);bloom=-10;state();return}
+   if(a==='awaken'&&B.owns(v,d,focus)&&X.awaken(m,p,focus)){
+    p.pet=focus;bloom=clock;sound('fuse'+focus);env.vibrate()
+   }else if(a==='temper'&&X.temper(m,z,d,focus)){
+    sound('victory');env.vibrate()
+   }else if(a==='align'&&B.owns(v,d,focus)&&(m.awake&(1<<focus))){
+    if(p.pet===focus&&(z.active===focus||!z.book[focus].mask)){action('pets');return}
+    p.pet=focus
+    if(z.book[focus].mask)N.equip(z,focus,z.book[focus].chosen)
+    sound('sky')
+   }else return
+   persist();event('eclipse_growth',{action:a,i:focus,rank:m.ranks[focus]});state();return
+  }
   if(phase==='atlas'){
    const stage=N.stage(p,stop),pts=[[-97,56],[83,-10],[-48,-98]]
    const grad=c.createLinearGradient(0,-157,0,102)
@@ -1100,7 +1174,8 @@ function mount(env,E,A){
     })
     panel(c,-156,-29,312,177,'#352f65',12,2,2)
     for(let j=0;j<15;j++)diamond(c,-145+j*79%277,-19+j*99%144,2,color+'55')
-    A.pet(c,-93,31,4.2,i,l,t,.67)
+    if(m.awake&(1<<i))A.spirit(c,-93,31,2.63,i,t)
+    else A.pet(c,-93,31,4.2,i,l,t,.67)
     text(pet[2]+'  Lv.'+l,10,17,color,54)
     text(ok?l===3?'亲密度已满':'亲密度  '+p.xp[i]+' / '+B.thresholds[l]:pet[3],40,14,cream,54)
     meter(-23,57,154,p.xp[i]/(B.thresholds[l]||80),color)
@@ -1108,7 +1183,8 @@ function mount(env,E,A){
     text(pet[5],122,13,'#ffdc84')
     text('推荐  '+pet[4],171,14,color)
     text('主线和星渊生效 · 手动越障 +1，穿环 +2',195,13,'#c7c9eb')
-    button(!ok?'map':p.pet===i?'depth':'partner',!ok?'前往主线':p.pet===i?'已同行 · 前往星渊':'带上'+pet[0],0,232,236,40,lime,false,17)
+    button(!ok?'map':p.pet===i?'depth':'partner',!ok?'前往主线':p.pet===i?'前往星渊':'带上'+pet[0],-63,232,157,40,lime,false,16)
+    button('ascend',m.awake&(1<<i)?'共鸣':'觉醒',91,232,102,40,'#ffce83',false,16)
    }else if(phase==='tree'){
     text(E.heroes[h].name+'  ·  可用 '+left+' / '+B.points(xp)+' 点',-142,19,'#ffe088')
     text(xp>=300?'天赋点已满 · 每位角色独立保存':'角色经验 '+xp+' / '+(xp<90?90:300)+'  下一级再得 1 点',-116,13,'#d7d4ff')
@@ -1158,6 +1234,68 @@ function mount(env,E,A){
    for(const b of buttons){b.x=W/2+b.x*k;b.y=H/2+b.y*k;b.w*=k;b.h*=k}
    c.restore()
  }
+ function observatory(){
+   const k=Math.min(1.18,(W-15)/354,(H-22)/548),t=env.still?0:clock
+   rect(c,0,0,W,H,'#100d36b9')
+   c.save();c.translate(W/2,H/2);c.scale(k,k)
+   panel(c,-177,-274,354,548,'#1a183e',16,4,5)
+   const text=(str,y,size=14,col=cream,x=0)=>label(c,str,x,y,size,col)
+   const field=(y,h,color)=>{
+     panel(c,-157,y,314,h,color,12,3,3)
+     for(let j=0;j<31;j++)diamond(c,-146+j*79%291,y+9+j*41%(h-18),1+j%3,'#ffffff34')
+   }
+   text('日蚀星台',-243,22,cream,-106)
+   A.shard(c,-21,-244,.8);text(String(d.dust),-242,15,'#ffdf89',18)
+   button('depth','星渊',119,-245,74,30,cream,false,15)
+   horizons.forEach((id,i)=>button(id,['觉醒共鸣','终极首领','幽灵竞速'][i],(i-1)*107,-194,99,36,phase===id?lime:'#b8b9e9',false,15))
+   if(phase==='ascend'){
+    const i=focus,[name,skill,boost,link]=X.forms[i],color=B.pets[i][1],l=m.ranks[i],cost=X.costs[l]
+    const ok=B.owns(v,d,i),awake=m.awake&(1<<i),has=z.book[i].mask,paired=p.pet===i&&z.active===i
+    B.pets.forEach(([name,col],j)=>button('pair'+j,name+(m.awake&(1<<j)?' ✦':''),(j-1)*107,-142,94,31,i===j?col:'#817fab',false,15))
+    field(-113,135,'#363269')
+    const readyToEvolve=ok&&p.xp[i]>=80
+    const age=env.still?2:clock-bloom
+    if(awake)A.spirit(c,-86,-43,2.81,i,t,age*1.16,l>=2)
+    else A.pet(c,-86,-43,3.4,i,B.level(p.xp[i]),t)
+    text(awake?name:B.pets[i][0]+' → '+name,-90,awake?19:15,color,60)
+    text(awake||readyToEvolve?skill:ok?'亲密度 '+p.xp[i]+' / 80':B.pets[i][3],-61,13,cream,60)
+    button(awake?'align':readyToEvolve?'awaken':'pets',awake?(paired?'已配对 · 换伙伴':has?'一键配对':p.pet===i?'已同行 · 换伙伴':'带它同行'):readyToEvolve?'免费觉醒':'查看伙伴',58,-16,159,36,color,false,15)
+    field(34,109,'#412958')
+    A.artifact(c,-94,86,2.38,i,t)
+    text(N.legends[i][0]+(has?'  +'+l:' · 未获取'),55,17,'#ffdb7e',52)
+    text(boost,80,13,cream,52)
+    button(!has?'vault':!cost?'vault':d.dust>=cost?'temper':'depth',!has?'查看获取方式':!cost?'已满级 · 去宝库':d.dust>=cost?'强化 · '+cost+' 星砂':'还差 '+(cost-d.dust)+' 砂 · 去星渊',54,115,166,32,'#ffcf7f',false,14)
+    text(awake&&l>=2?paired?'共鸣已激活':'已解锁 · 配对后共鸣':'觉醒伙伴 + 对应传说强化至 +2',166,15,color)
+    text(link,192,15)
+    button('abyss','深渊寻宝',-81,231,143,40,'#9ae6ff',false,16)
+    button('throne','挑战蚀日凰',79,231,148,40,lime,false,16)
+   }else if(phase==='throne'){
+    const n=1+Math.floor(t/2.6)%3
+    field(-159,214,['#49254c','#282866','#592444'][n-1])
+    A.phoenix(c,0,-73,123,t,{phase:n,armor:n===1,sealed:n===2},false,env.still?2:t%2.6)
+    text('蚀 日 凰',23,24,'#ffde8c')
+    ;['碎月    手动躲两击破甲，打掉 4 血','封星    穿任一环解封，再打掉 5 血','日冕    手动躲三击破甲，清空 6 血'].forEach((row,j)=>text(row,81+j*29,15,n===j+1?'#ffda7f':cream))
+    text((m.wins?'胜场 '+m.wins+' · 每胜 3':'首胜 12')+' 星砂 · 无碰撞再得 2 砂',177,14,'#a9ebff')
+    button('eclipse','迎战蚀日凰',0,231,265,48,lime,true,20)
+   }else{
+    const g=m.ghost
+    field(-159,214,'#263869')
+    for(let j=0;j<13;j++)rect(c,-144+j*23,-5,14,3,'#779ee9')
+    for(let j=0;j<2;j++){
+     c.save();c.globalAlpha=j?1:.48
+     runner(c,j?56:-48,-7-Math.max(0,Math.sin(t*3+j))*54,1.74,t*16,true,0,j?stats.kit:2, false,0)
+     c.restore()
+    }
+    text(g?'个人最佳  '+g.score+' 分':'记录第一次奔跑',24,20,'#96f7ff')
+    text('60 秒固定赛道 · 比拼得分',87,20)
+    text('统一能力，关闭伙伴、装备与大招',120,15)
+    text(g?'蓝色残影重现你最佳一局的跳跃和滑铲':'首次结算留下幽灵，之后只保存更高分',150,14,'#b5e7ff')
+    text('只保存在本机 · 不影响经典和每日纪录',178,13,'#d1c7ff')
+    button('ghost',g?'挑战我的幽灵':'跑出首个纪录',0,231,264,48,lime,true,20)
+   }
+   for(const b of buttons){b.x=W/2+b.x*k;b.y=H/2+b.y*k;b.w*=k;b.h*=k}
+   c.restore()
+ }
  function depthView(){
    const k=Math.min(1.18,(W-15)/354,(H-22)/548),t=env.still?0:clock
    rect(c,0,0,W,H,'#100d36b9')
@@ -1177,11 +1315,11 @@ function mount(env,E,A){
      A.whale(c,-93,-147,82,t,w.type,false,false,2)
      caption('每周世界首领',-22,-192,13,color)
      caption(w.name,-22,-165,23)
-     caption('双阶段 · 先闪避破甲',-22,-138,13,'#cce9ff')
+     caption(['半血 +2','胜 +6','无撞 +3'].map((str,i)=>d.paid&(1<<i)?str.split(' ')[0]+'✓':str).join('  '),-22,-138,12,'#cce9ff')
      caption('本周最佳  '+d.weekBest,-22,-116,13,'#ffe398')
      caption('剩 '+w.left+' 天 · '+d.crowns+' 冠',-144,-85,13)
      button('weekly',d.paid===7?'再战星鲸':'挑战星鲸',71,-86,140,34,color,false,16)
-     centered(['半血 +2','首胜 +6','无碰撞 +3'].map((x,i)=>d.paid&(1<<i)?x+' ✓':x).join('   ')+' 星砂',-38,13,'#ffda80')
+     horizons.forEach((id,i)=>button(id,['觉醒共鸣','终极首领','幽灵竞速'][i],(i-1)*107,-40,99,29,['#99f4da','#ffaca1','#b4cdff'][i],false,14))
      panel(c,-158,-18,316,128,'#44307f',13,3,3)
      for(let j=0;j<4;j++){
       c.beginPath();c.arc(-98,44,41-j*8+Math.sin(t*2+j)*2,0,Math.PI*2);c.fillStyle=['#7161c3','#b17df7','#6354be','#171639'][j];c.fill()
@@ -1242,10 +1380,10 @@ function mount(env,E,A){
      centered('第 '+s.floors+' 层通过 · 星砂 +'+s.lastDust,-186,22,'#ffe07f')
      centered('生命 '+s.hp+'/3  ·  '+(s.shield?'有盾':'无盾')+'  ·  能量 '+s.energy+'%  ·  本局 +'+s.earned,-153,14)
      const foe=N.mutations[((s.seed>>>0)%3+Math.floor(s.floors/3))%3]
-     centered((scene?scene[0]+' · ':'')+((s.floors+1)%3?'选一项强化，继续深入':foe[0]+' · '+foe[2]),-118,13,'#8bebff')
+     centered(s.offers?s.floors>=9&&s.offers.includes(3)?'只影响下一层 · 疾风在末尾追加一道蓝门':'诅咒与祝福 · 只影响下一层，通关得砂':(scene?scene[0]+' · ':'')+((s.floors+1)%3?'选一项强化，继续深入':foe[0]+' · '+foe[2]),-118,13,'#8bebff')
      s.choices.forEach((id,i)=>{
        const y=-61+i*83,col=['#83efd6','#a8d5ff','#ffd282'][i]
-       const [name,desc]=scene?scene[i+1]:D.boons[id],ok=!scene||B.can(s,i)
+       const [name,desc]=s.offers?X.omens[s.offers[i]]:scene?scene[i+1]:D.boons[id],ok=!scene||B.can(s,i)
        panel(c,-157,y-35,314,70,ok?col:'#918fa8',11,3,3)
        A.rune(c,-126,y,[2,1,0][i],1)
        caption(name+(ok?'':i?' · 能量不足':' · 生命不足'),-91,y-12,17,ink);caption(desc,-91,y+14,13,ink)
@@ -1264,12 +1402,12 @@ function mount(env,E,A){
    center(String(s.score),-103,44)
    center(abyss?'最深 '+d.best+' 层  ·  '+D.rank(d.best):s.week?'本局伤害 '+(12-s.boss.hp)+'/12  ·  累计 '+d.crowns+' 冠':(s.island.key==='rings'?'穿环 ':s.island.key==='defeats'?'击败首领 ':'蓝门 ')+s[s.island.key]+' / '+s.island.goal,-62,16)
    center('+'+gain+' XP    +'+reward.crystals+' 星晶    +'+(abyss?s.earned:r.dust)+' 星砂',-31,16,'#81412c')
-   center(s.mutantFailed?'未击破 '+N.mutations[s.boss.type][0]+' · '+N.mutations[s.boss.type][2]:s.prizeDrop?.loot?'获得 '+s.prizeDrop.loot.name:s.tour?s.won?'本期已通过 '+z.cleared+' / 3 站':s.boss?N.mutations[s.boss.type][2]:'按地图提示完成目标':s.prize?'赛季解锁 · '+s.prize:abyss?D.next(d.best):r.badge?'本周首胜 · 获得星鲸王冠':s.week?s.won?d.paid===7?'本周奖励已集齐 · 周一更新':'无碰撞击败星鲸可领周奖励':'每阶段先手动破甲，再开大':s.won?'前往群岛查看下一条线索':'低环滑铲 · 中环单跳 · 高环二段跳',4,14,'#64467b')
-   center(B.pets[s.pet][0]+' Lv.'+s.bond+'   亲密 +'+s.bondXP+'   ·   助阵 '+s.assists+' 次',23,13,'#634584')
+   center(s.trial==='eclipse'?s.won?'累计击败 '+m.wins+' 次 · '+(s.impacts?'下次无碰撞再多得 2 砂':'无碰撞额外 +2 砂'):s.boss.sealed?'封星 · 前两个环至少穿过一个':!s.hp?'生命耗尽 · 试试守护流派':X.stages[s.boss.phase-1][0]+' · 本阶段还差 '+(s.boss.hp-s.boss.floor)+' 血':s.mutantFailed?'未击破 '+N.mutations[s.boss.type][0]+' · '+N.mutations[s.boss.type][2]:s.prizeDrop?.loot?'获得 '+s.prizeDrop.loot.name:s.tour?s.won?'本期已通过 '+z.cleared+' / 3 站':s.boss?N.mutations[s.boss.type][2]:'按地图提示完成目标':s.prize?'赛季解锁 · '+s.prize:abyss?D.next(d.best):r.badge?'本周首胜 · 获得星鲸王冠':s.week?s.won?d.paid===7?'本周奖励已集齐 · 周一更新':'无碰撞击败星鲸可领周奖励':'每阶段先手动破甲，再开大':s.won?'前往群岛查看下一条线索':'低环滑铲 · 中环单跳 · 高环二段跳',4,14,'#64467b')
+   center(s.bond===3&&!s.awake?B.pets[s.pet][0]+' 亲密已满 · 可以免费觉醒':B.pets[s.pet][0]+' Lv.'+s.bond+'   亲密 +'+s.bondXP+'   ·   助阵 '+s.assists+' 次',23,13,'#634584')
    const next=s.tour&&s.won&&s.tour.index<2&&s.tour.id===p.id
    button(next?'sailNext':'play',next?'下一站 · '+N.stage(p,s.tour.index+1).name:abyss?'换路线再闯':'再战一次',0,61,286,50,lime,true,20)
-   button(s.tour?'atlas':s.island?'isles':'depth',s.tour?'赛季地图':s.island?'隐星群岛':'星渊探险',-76,127,139,39,'#9eeaff',false,15)
-   button(s.tour||s.prizeDrop?'vault':'forge',s.tour||s.prizeDrop?'传说宝库':'合成套装',76,127,139,39,'#ffc976',false,15)
+   button(s.trial==='eclipse'?'throne':s.tour?'atlas':s.island?'isles':'depth',s.trial==='eclipse'?'终极首领':s.tour?'赛季地图':s.island?'隐星群岛':'星渊探险',-76,127,139,39,'#9eeaff',false,15)
+   button(s.trial==='eclipse'||s.bond===3&&!s.awake?'ascend':s.tour||s.prizeDrop?'vault':'forge',s.bond===3&&!s.awake?'免费觉醒':s.trial==='eclipse'?'觉醒共鸣':s.tour||s.prizeDrop?'传说宝库':'合成套装',76,127,139,39,'#ffc976',false,15)
  }
 
  function voyageView(){
@@ -1411,6 +1549,7 @@ function mount(env,E,A){
    u=baseU*(small&&game?Math.max(.78,Math.min(1,267/game.s.speed)):1)
    ground=H-(small?(game?.s.link!=null?Math.min(H*.24,87):Math.min(H*.12,72)):H*.095)
    buttons=[];world(game?.s)
+   if(horizons.includes(phase)){observatory();return}
    if(tabs.includes(phase)){novaView();return}
    if(bondPages.includes(phase)){bondView();return}
    if(deepPages.includes(phase)){depthView();return}
