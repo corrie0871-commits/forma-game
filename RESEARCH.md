@@ -1,5 +1,15 @@
 # 玩法与平台研究
 
+## 第五轮 · 2026-12-17
+
+| 可核对的公开信息 | 设计推断 | 本作需要验证 |
+| --- | --- | --- |
+| [Rhythm Quest 的 Steam 介绍](https://store.steampowered.com/app/1635640/Rhythm_Quest/)展示双键操作、不同敌人对应不同动作组合，以及额外关卡。 | 将已有操作重新组合成短挑战，避免为新关卡再添加按键。 | 看到倒计时后，玩家是否理解要在过门前开大？ |
+| [Poki 上的 Run 3](https://poki.com/en/g/run-3)介绍角色移动差异及可选挑战。[Sonic Dash 的发行方更新记录](https://apps.apple.com/cy/app/sonic-dash-run/id582654048)有新增角色和奖励调整。 | 让玩家先试用再决定练谁。破障、吸星、恢复和直击分别适配不同局面。 | 试用会增加主动换人和再战吗？高等级角色会压缩挑战空间吗？ |
+| 重新读取了[微信小游戏指引](https://developers.weixin.qq.com/minigame/)、[音频上下文](https://developers.weixin.qq.com/minigame/dev/api/media/audio/wx.createInnerAudioContext.html)和[短震动](https://developers.weixin.qq.com/minigame/dev/api/device/vibrate/wx.vibrateShort.html)。 | 沿用本地音源、失效降级及切后台释放。震动只辅助强调，不承担判定。 | 真机静音、短震动、后台恢复与音量混合仍待实测。 |
+
+本轮补查角色和隐藏挑战，微信、抖音、CrazyGames 的既有对照见前几轮。上述页面不提供本作的转化、留存、差评比例或收入。所有角色、图案、曲调和参数为本项目原创。未开通任何新增平台服务。
+
 ## 第四轮 · 2026-12-17
 
 | 公开资料 | 设计推断与本轮决策 | 待验证问题 |
