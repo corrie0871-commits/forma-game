@@ -144,3 +144,23 @@ test('tourist layout supports pet selection, talent refunds, seasonal equipment 
  const p=build(save(),true).g.inspect().stats.bonds
  assert.equal(p.wear,0);assert.equal(p.pet,2);assert.deepEqual(p.trees[0],[1,0,0])
 })
+test('tourist tap-through from a blank save earns a legend, fuses, and advances to stop two',()=>{
+ const pilot=require('./pilot'),{g,save}=build(null,true)
+ g.resize(390,844,2);let t=10
+ const frame=()=>g.frame(t+=1000/30)
+ const tap=(x,y,a)=>{assert.equal(g.hit(x,y),a);g.action(a)}
+ frame();tap(195,553,'depth');frame();tap(82,560,'atlas');frame()
+ tap(195,667,'sail');frame()
+ const s=g.inspect().run,ctl={s,jump:()=>tap(190,517,'play'),slide:()=>tap(330,813,'slide')}
+ assert.equal(s.tour.index,0)
+ while(!s.over&&s.time<22){
+  pilot(ctl)
+  if(s.link===4&&!s.active&&s.energy===100)tap(75,813,'cast')
+  frame()
+ }
+ assert.equal(s.won,true);assert.ok(s.fusions);assert.equal(save().nova.cleared,1)
+ assert.ok(save().nova.active>=0);assert.equal(save().depth.dust,2)
+ for(let i=0;i<10;i++)frame()
+ tap(195,490,'sailNext');frame();assert.equal(g.inspect().run.tour.index,1)
+ assert.equal(build(save(),true).g.inspect().stats.nova.cleared,1)
+})
