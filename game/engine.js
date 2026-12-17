@@ -1,5 +1,6 @@
 // All coordinates are logical track units. Fixed-step simulation is independent of screen width.
 ;(function (root) {
+  const R=typeof module!=='undefined'?require('./stride.js'):root.Stride
   const X=typeof module!=='undefined'?require('./eclipse.js'):root.Eclipse
   const N=typeof module!=='undefined'?require('./nova.js'):root.Nova
   const B=typeof module!=='undefined'?require('./bonds.js'):root.Bonds
@@ -149,10 +150,11 @@
     const powers=opts.bonds&&(deep||mission)
     const nova=powers&&opts.nova?N.attach(s,opts.nova,n=>fill(n,true),emit):null
     const companion=powers?B.attach(s,opts.bonds,wears,(name,id)=>{
-      if(name==='assist'){nova?.assist();evolution?.assist()}
+      if(name==='assist'){nova?.assist();evolution?.assist();stride?.assist()}
       emit(name,id)
     },n=>fill(n,true)):null
     const evolution=nova&&opts.eclipse?X.attach(s,opts.eclipse,n=>fill(n,true)):null
+    const stride=evolution&&opts.stride?R.attach(s,opts.stride,n=>fill(n,true),emit):null
     const dragon=trial==='dragon',armored=weekly||dragon||mission?.boss===2,drafts=dragon?deck(seed):[]
     Object.assign(s,{picks:[],choices:dragon?drafts[0]:null,...combo([]),song:0,wardClears:0})
     const has=id=>dragon&&s.picks.includes(id)
@@ -328,7 +330,7 @@
     plan()
     function slide(){
       if(s.choices||s.over||s.slide>.1)return false
-      s.slide=.72;buffer=0
+      s.slide=s.skyId===1?.54:.72;buffer=0
       if(s.y>0)s.v=-900
       if(has(5)||wears(1))s.magnet=Math.max(s.magnet,1.5)
       emit('slide');return true
@@ -427,7 +429,7 @@
       return true
     }
     function clear(o){
-      fill((trial==='secret'?50:20)+(has(0)?12:0))
+      fill((trial==='secret'?50:s.skyId===2?10:20)+(has(0)?12:0))
       s.cleared++;s.lapClears++
       if(s.omen===2&&!o.blown)s.bonus+=80
       if(has(9)&&++s.wardClears%4===0)s.hp=Math.min(3,s.hp+1)
@@ -441,14 +443,14 @@
       if((mission||deep)&&hero===4&&s.active>0)s.bonus+=100
       if(skills&&hero===0&&s.lapClears===rate){s.shield=1;ability()}
       if(skills&&hero===2&&o.kind==='bar'&&s.slides%rate===0&&s.hp<3){s.hp++;ability()}
-      companion?.clear(o);nova?.clear(o)
+      companion?.clear(o);nova?.clear(o);stride?.clear(o)
       charge();emit('clear',o)
       const b=s.boss
       if(!b||b.hp<=0||o.attack!==b.id)return
       if((b.id===4||final)&&b.armor){
         if(o.blown)return
         b.armor--;s.counters++;strike(b,1,true)
-        if(!b.armor)emit('armor',b.phase)
+        if(!b.armor){stride?.armor();emit('armor',b.phase)}
         return
       }
       if(armored){
@@ -459,7 +461,7 @@
           if(!b.armor){
             if(has(3))s.energy=100
             if(has(11))s.shield=1
-            emit('armor',b.phase)
+            stride?.armor();emit('armor',b.phase)
           }
           strike(b,1,true)
           return
@@ -468,7 +470,9 @@
       s.counters++
       const extra=skills&&hero===3&&s.counters%(armored?rate+1:rate)===0&&b.hp>1
       if(extra)ability()
-      strike(b,1+Number(extra)+Number(hero===4&&s.active>0)+Number(has(1)&&s.counters%3===0))
+      const bonus=s.bolt&&!b.sealed&&b.hp>(b.floor||0)
+      if(bonus)s.bolt=false
+      strike(b,1+Number(!!bonus)+Number(extra)+Number(hero===4&&s.active>0)+Number(has(1)&&s.counters%3===0))
     }
     function strike(b,damage,manual=false){
       const floor=final?b.floor:armored&&b.phase===1?b.max/2:0
@@ -501,7 +505,7 @@
       if(dragon&&s.picks.length<3&&s.elapsed+1e-7>=9*s.picks.length){
         s.stage=s.picks.length+1;s.choices=drafts[s.picks.length];emit('draft')
       }
-      encounter()
+      stride?.tick();encounter()
       if(s.over)return
       if(s.omen===0)s.magnet=Math.max(.1,s.magnet)
       for(const p of s.portals)if(!p.done&&s.time+1e-7>=p.at){
@@ -517,8 +521,8 @@
         if(o.done||o.disarmed)continue
         const dx=o.x-s.dist
         if(o.kind==='ring'){
-          if(Math.abs(dx)<24&&(o.band==='L'?s.slide>0&&s.y<4:o.band==='H'?s.y>=134:s.y>=58&&s.y<=115)){
-            o.done=true;s.rings++;companion?.ring();nova?.ring()
+          if(Math.abs(dx)<(s.skyId===3?15:24)&&(o.band==='L'?s.slide>0&&s.y<4:o.band==='H'?s.y>=134:s.y>=58&&s.y<=115)){
+            o.done=true;s.rings++;companion?.ring();nova?.ring();stride?.ring()
             if(final&&s.boss.sealed){s.boss.sealed=false;emit('armor',2)}
             if(s.boss?.type===2&&s.boss.id===4&&s.boss.hp)strike(s.boss,2)
             s.bonus+=100;emit('ring',o)
@@ -565,8 +569,8 @@
           if(s.boss?.id===4&&s.boss.type===1&&s.boss.hp)s.boss.hp=Math.min(s.boss.max,s.boss.hp+1)
           if(s.inv<=0){
             s.inv=1.1;if(has(10))s.energy=Math.min(100,s.energy+60)
-            if(s.shield&&s.omen!==1){s.shield=0;companion?.block();nova?.block();evolution?.block();emit('block')}
-            else{s.hp--;s.combo=0;s.lastHit=o.kind;emit('hurt',o.kind);companion?.hurt()}
+            if(s.shield&&s.omen!==1){s.shield=0;companion?.block();nova?.block();evolution?.block();stride?.block();emit('block')}
+            else{s.hp--;s.combo=0;s.lastHit=o.kind;emit('hurt',o.kind);companion?.hurt();stride?.hurt()}
           }
         }else if(dx< -23){o.done=true;clear(o)}
       }
@@ -580,6 +584,7 @@
         s.choices=[0,2,4].map(id=>id+Number(rand()<.5))
         if(companion)B.checkpoint(s)
         if(evolution)X.checkpoint(s)
+        if(stride)R.cache(s)
         emit('floor',s.floors);return
       }
       const celebrated=(dragon||weekly||final)&&s.victory&&s.time-s.victory.at>=2.05
@@ -601,7 +606,7 @@
   cues.fuse1=[220,440,660,880,554,1108,1318,1760]
   cues.fuse2=[659,988,1318,1175,1480,1760,1976,2349]
   cues.victory=[523,659,784,1046,784,1046,1318,1568]
-  const api={X,N,B,D,V,combo,deck,schools,tints,perks,evolutions,cues,distance,heroes,moves,bosses,trials,ranks,rank,awards,daily,parseLink,create,length,marks,areas,medals,kits,locks,xpLevels,level,count,owns,xpFor,titles,zone}
+  const api={R,X,N,B,D,V,combo,deck,schools,tints,perks,evolutions,cues,distance,heroes,moves,bosses,trials,ranks,rank,awards,daily,parseLink,create,length,marks,areas,medals,kits,locks,xpLevels,level,count,owns,xpFor,titles,zone}
   if(typeof module!=='undefined')module.exports=api
   else root.Track=api
 })(typeof window==='undefined'?{}:window)

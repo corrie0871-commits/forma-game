@@ -79,11 +79,13 @@ function bank(z,s,p,d){
 }
 function snapshot(stats){
  const {hero,bonds:p,depth:d,voyage:v,nova:z}=stats
- return {hero,pet:p.pet,tree:[...p.trees[hero]],suit:d.suit,gear:v.gear,item:z.active,trait:z.book[z.active]?.chosen??-1}
+ return {...(stats.stride?{path:stats.stride.paths[p.pet],signature:stats.stride.slot}:{}),hero,pet:p.pet,tree:[...p.trees[hero]],suit:d.suit,gear:v.gear,item:z.active,trait:z.book[z.active]?.chosen??-1}
 }
 function validBuild(stats,r,E){
  if(!r)return false
  const {hero:h,pet,tree,suit,gear,item,trait}=r,{voyage:v,depth:d,nova:z}=stats
+ if(r.path!==undefined&&(!stats.stride||![0,1].includes(r.path)||r.path&&!(stats.eclipse.awake&(1<<pet))))return false
+ if(r.signature!==undefined&&(!stats.stride||r.signature!==-1&&(!valid(r.signature,3)||!(stats.stride.mask&(1<<r.signature)))))return false
  if(!valid(h,5)||!(h===4?E.V.moon(v):stats.crystals>=E.heroes[h].cost)||!E.B.owns(v,d,pet))return false
  if(!Array.isArray(tree)||tree.length!==3||!tree.every(k=>valid(k,4))||tree.reduce((x,y)=>x+y,0)>E.B.points(stats.training[h]))return false
  return (suit===-1||valid(suit,5)&&!!(d.made&(1<<suit)))&&(gear===-1||valid(gear,6)&&E.V.owns(v,gear))&&
@@ -102,6 +104,8 @@ function build(stats,i,E){
 }
 function apply(stats,r,E){
  if(!validBuild(stats,r,E))return false
+ if(r.path!==undefined)stats.stride.paths[r.pet]=r.path
+ if(r.signature!==undefined)stats.stride.slot=r.signature
  stats.hero=r.hero;stats.bonds.pet=r.pet;stats.bonds.trees[r.hero]=[...r.tree]
  stats.depth.suit=r.suit;stats.voyage.gear=r.gear
  if(r.item<0)stats.nova.active=-1

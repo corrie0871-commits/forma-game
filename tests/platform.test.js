@@ -89,7 +89,7 @@ test('guest portrait touches open the handbook, run the valley, slide, and retur
  let t=50
  function advance(frames){for(let i=0;i<frames;i++)g.frame(t+=1000/60)}
  function tap(x,y,a){assert.equal(g.hit(x,y),a);g.action(a);advance(2)}
- tap(195,403,'book');tap(305,396,'practice1');advance(83);tap(325,812,'slide')
+ tap(280,645,'book');tap(305,396,'practice1');advance(83);tap(325,812,'slide')
  advance(600);assert.equal(g.inspect().phase,'end');assert.equal(g.inspect().run.slides,1)
  tap(268,565,'book');assert.equal(g.inspect().phase,'book');assert.equal(save(),undefined)
 })
@@ -119,7 +119,7 @@ test('tourist viewport accepts touch controls for a full abyss floor, intermissi
  let time=10
  const step=()=>g.frame(time+=1000/30)
  const tap=(x,y,a)=>{assert.equal(g.hit(x,y),a);g.action(a)}
- step();tap(195,553,'depth');step()
+ step();tap(112,553,'depth');step()
  tap(246,498,'abyss');step()
  const s=g.inspect().run
  assert.equal(s.energy,80)
@@ -136,7 +136,7 @@ test('tourist layout supports pet selection, talent refunds, seasonal equipment 
  g.resize(390,844,2)
  let t=100
  const tap=(a,x,y)=>{g.frame(t+=33);assert.equal(g.hit(x,y),a);g.action(a)}
- tap('depth',195,553);tap('pets',82,659)
+ tap('depth',112,553);tap('pets',82,659)
  tap('pet2',308,310);tap('partner',195,668)
  tap('tree',195,218);tap('learn21',308,382);tap('learn22',308,460)
  tap('refund',103,668);tap('learn01',82,382)
@@ -149,7 +149,7 @@ test('tourist tap-through from a blank save earns a legend, fuses, and advances 
  g.resize(390,844,2);let t=10
  const frame=()=>g.frame(t+=1000/30)
  const tap=(x,y,a)=>{assert.equal(g.hit(x,y),a);g.action(a)}
- frame();tap(195,553,'depth');frame();tap(82,560,'atlas');frame()
+ frame();tap(112,553,'depth');frame();tap(82,560,'atlas');frame()
  tap(195,667,'sail');frame()
  const s=g.inspect().run,ctl={s,jump:()=>tap(190,517,'play'),slide:()=>tap(330,813,'slide')}
  assert.equal(s.tour.index,0)
@@ -182,4 +182,30 @@ test('guest layout supports awakening, tempering, boss entry, a ghost retry and 
  const pb=save().eclipse.ghost
  assert.ok(pb.score);assert.equal(build(save(),true).g.inspect().stats.eclipse.ghost.score,pb.score)
  tap('play');assert.equal(g.inspect().run.seed,E.X.track)
+})
+test('tourist touch controls preserve the pet path and let a player trade before the next floor',()=>{
+ const pilot=require('./pilot'),{g,save}=build({v:1,bonds:{xp:[80,0,0]}},true)
+ let t=10
+ const step=()=>g.frame(t+=1000/30)
+ function tap(a){
+  step()
+  const b=g.inspect().buttons.find(b=>b.a===a)
+  assert.ok(b,a);assert.equal(g.hit(b.x+b.w/2,b.y+b.h/2),a)
+  g.action(a)
+ }
+ for(const a of ['depth','ascend','awaken','pathway1','abyss'])tap(a)
+ const s=g.inspect().run,ctl={s,jump:()=>g.action('play'),slide:()=>g.action('slide')}
+ assert.equal(s.path,1)
+ for(let i=1;i<=2;i++){
+  for(let j=0;j<850&&g.inspect().phase==='run';j++){pilot(ctl);step()}
+  assert.equal(s.floors,i)
+  if(i===1)tap('pick2')
+ }
+ tap('market');tap('buy0');assert.ok(s.relics)
+ const paid=s.tokens
+ tap('returnCamp');tap('market');step()
+ assert.ok(!g.inspect().buttons.some(b=>b.a.startsWith('buy')))
+ tap('returnCamp');tap('pick2')
+ assert.equal(s.tokens,paid);assert.equal(g.inspect().phase,'run')
+ assert.equal(build(save(),true).g.inspect().stats.stride.paths[0],1)
 })

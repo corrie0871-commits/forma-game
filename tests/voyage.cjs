@@ -56,7 +56,7 @@ const url=process.argv[2]||'http://127.0.0.1:4176/forma-game/'
    if([0,5,11].includes(i))await shot('end'+i)
    if(!i){
     await tap(0,32,end);await tap(0,249,k);assert.equal((await state()).voyage.gear,0)
-    await tap(-111,-207,k);await tap(0,141,k);await tap(78,241,k)
+    await tap(-111,-207,k);await tap(0,125,k);await tap(78,241,k)
    }else if(i<11)await tap(0,87,end)
   }
   const stats=await state()

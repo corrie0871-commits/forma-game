@@ -7,6 +7,13 @@ function summarize(events){
  const avg=(k,field)=>{const a=rows(k).map(e=>e[field]).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
  const starts=rows('run_start'),ends=rows('run_end')
  return {trialEnds:challenges.length,trialWins:challenges.filter(e=>e.result==='finish').length,
+   pathSwitches:runs.filter(e=>e.name==='pet_path').length,
+   marketVisits:runs.filter(e=>e.name==='market_open').length,
+   purchases:runs.filter(e=>e.name==='treasure').length,
+   signatures:runs.filter(e=>e.name==='signature_drop').length,
+   weatherChanges:runs.filter(e=>e.name==='weather_change').length,
+   weatherBonuses:runs.filter(e=>e.name==='chapter_end'&&e.dust===2).length,
+   sectorPBs:runs.filter(e=>e.name==='ghost_finish').reduce((n,e)=>n+(e.segmentsImproved||0),0),
    awakenings:runs.filter(e=>e.name==='eclipse_growth'&&e.action==='awaken').length,
    tempers:runs.filter(e=>e.name==='eclipse_growth'&&e.action==='temper').length,
    resonanceStarts:runs.filter(e=>e.name==='run_start'&&e.resonance).length,

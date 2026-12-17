@@ -1,13 +1,13 @@
 ;(function(root){
 function mount(env,E,A){
- const X=E.X,V=E.V,D=E.D,B=E.B,N=E.N
+ const R=E.R,X=E.X,V=E.V,D=E.D,B=E.B,N=E.N
  const {c,bay}=env,{rect,panel,label,diamond,pixel,runner,title,track,item,ink,cream,lime,sun,coral}=A
  let W,H,u,ground,playerX,small,buttons=[],phase='home',game,mode='c',clock=0,last=0,particles=[],feedback='',until=0
  let challenge=E.parseLink(env.hash||''),record=false,endAt=0,helpFrom,frames=0,seconds=0,day=E.daily()
  let previous=null,oldBest=0,passed=false,trail=[],nextMessage=0,attempt=0
  let practice=-1,gain=0,before=1,unlocked=false,baseU=1,selected=0
  let trial='',bounty=false,reward=null,guestHero=-1
- let savedNova,savedEclipse,focus=0,bloom=-10
+ let savedStride,savedNova,savedEclipse,focus=0,bloom=-10
  let stats={v:1,bonds:B.load(null,day),depth:D.load(null,day),voyage:V.load(null,day),hero:0,crystals:0,training:[0,0,0,0,0],wins:0,streak:0,bestStreak:0,records:{chapter:0,rings:0,duel:0,secret:0,dragon:0},xp:0,medals:0,kit:0,best:0,day:'',today:0,runs:0,sound:true}
  try{const data=env.load();if(data&&data.v===1){
   for(const k of ['best','today','runs','xp','crystals'])if(Number.isSafeInteger(data[k])&&data[k]>=0)stats[k]=data[k]
@@ -20,14 +20,15 @@ function mount(env,E,A){
   stats.hero=data.hero===4&&V.moon(stats.voyage)?4:E.heroes[safe(data.hero)]?.cost<=stats.crystals?safe(data.hero):0
   stats.training=stats.training.map((_,i)=>safe(data.training?.[i]))
   stats.bonds=B.load(data.bonds,day,stats.training,stats.voyage,stats.depth)
-  savedNova=data.nova;savedEclipse=data.eclipse
+  savedStride=data.stride;savedNova=data.nova;savedEclipse=data.eclipse
   stats.wins=safe(data.wins)&15
   for(const k of Object.keys(E.trials))stats.records[k]=safe(data.records?.[k])
   stats.day=String(data.day);stats.sound=data.sound!==false
  }}catch{}
- const v=stats.voyage,d=stats.depth,p=stats.bonds,horizons=['ascend','throne','race'],tabs=['atlas','vault','builds'],bondPages=['pets','tree','season'],deepPages=['depth','forge','isles','boons'],pages=[...horizons,'map','gear','quests','moon',...deepPages.slice(0,3),...bondPages,...tabs]
+ const v=stats.voyage,d=stats.depth,p=stats.bonds,horizons=['ascend','throne','race'],tabs=['atlas','vault','builds'],bondPages=['pets','tree','season'],deepPages=['depth','forge','isles','boons'],pages=['collection',...horizons,'map','gear','quests','moon',...deepPages.slice(0,3),...bondPages,...tabs]
  const z=stats.nova=N.load(savedNova,p)
  const m=stats.eclipse=X.load(savedEclipse,p,z)
+ const runbook=stats.stride=R.load(savedStride,m)
  z.slots=z.slots.map(r=>N.validBuild(stats,r,E)?r:null)
  let stop=Math.min(z.cleared,2),artifact=Math.max(0,z.active),overwrite=-1,notice=''
  function seasonReset(){B.reset(p,E.daily());N.reset(z,p);stop=Math.min(stop,z.cleared)}
@@ -45,7 +46,7 @@ function mount(env,E,A){
  if(challenge)mode=challenge.mode
  const event=(name,detail={})=>env.event(name,{mode,practice,trial,chapter:trial==='chapter'?node:-1,hero:guestHero<0?stats.hero:guestHero,...detail})
  function persist(){try{env.save(stats)}catch{event('storage_error')}}
- function state(){buttons=[];env.state({phase,offers:game?.s.offers,stop,tourNext:game?.s.tour?.index<2&&game.s.won,unlockedStops:z.cleared,artifact,mask:z.book[artifact].mask,encounter:game?.s.encounter,wardrobe:p.wardrobe,mode,trial,node,bounty,route,recipe,canIsland:routeOpen(route),tasks:phase==='quests'?V.quests(v.day).map((q,i)=>[q.title,v.paid&(1<<i)?'':V.ready(v,i)?'claim':'go']):[],unlocked:V.frontier(v),moon:V.moon(v),canNext:game?.s.won&&node<11,choices:game?.s.choices,sound:stats.sound,challenge,skills:game?.s.skills,secret:!!(stats.wins&2),practice:practice>=0})}
+ function state(){buttons=[];env.state({phase,shop:game?.s.shop,canBranch:!!(m.awake&(1<<focus)),offers:game?.s.offers,stop,tourNext:game?.s.tour?.index<2&&game.s.won,unlockedStops:z.cleared,artifact,mask:z.book[artifact].mask,encounter:game?.s.encounter,wardrobe:p.wardrobe,mode,trial,node,bounty,route,recipe,canIsland:routeOpen(route),tasks:phase==='quests'?V.quests(v.day).map((q,i)=>[q.title,v.paid&(1<<i)?'':V.ready(v,i)?'claim':'go']):[],unlocked:V.frontier(v),moon:V.moon(v),canNext:game?.s.won&&node<11,choices:game?.s.choices,sound:stats.sound,challenge,skills:game?.s.skills,secret:!!(stats.wins&2),practice:practice>=0})}
  function announce(text){feedback=text;until=clock+1.15;env.say(text)}
  function sound(name,n){if(stats.sound)env.audio(name,n)}
  function best(){if(trial)return stats.records[trial]||0;return mode==='c'?stats.best:stats.day===String(game?.s.seed||challenge?.seed||day)?stats.today:0}
@@ -63,18 +64,20 @@ function mount(env,E,A){
     flash=clock;sound('sky');burst(-24,s.y+50,B.pets[d][1],15)
     event('pet_assist',{pet:d,level:s.bond});announce(B.pets[d][0]+' · '+B.pets[d][2])
   }
+  if(type==='weather'){event('weather_change',{sky:d});sound('sky')}
   if(type==='omen'){sound('sky');event('abyss_omen',{id:d,floor:s.floors+1})}
   if(type==='transform'){sound('fuse'+(d-1));env.vibrate();event('phoenix_phase',{phase:d,hp:s.hp})}
   if(type==='rescue'){sound('shield');announce('余生 · 保住最后一心！')}
   if(type==='pact'){sound('sky');event('abyss_event',{id:d,floor:s.floors+1})}
   if(type==='floor'){
     D.bank(stats.depth,s)
+    if(R.drop(runbook,s))event('signature_drop',{id:s.unique})
     const bond=B.settle(p,s,E.daily());loot(s)
     if(d===2&&!v.marks[2]&&s.newPet!==1&&s.firstBest<2)s.newPet=1
     if(d===4&&!v.marks[5]&&s.firstBest<4)s.newPet=2
     event('bond_bank',{xp:bond.xp,pet:s.pet,level:s.bond,eventDust:s.eventDust,season:B.completed(p)})
     persist();sound('victory');env.vibrate()
-    phase='boons';until=0;event('abyss_floor',{floor:d,earned:s.lastDust,omenDust:s.omenDust,mutation:s.boss?.type,clean:s.impacts===s.floorHits,score:s.score});state()
+    phase='boons';until=0;event('abyss_floor',{floor:d,earned:s.lastDust,tokens:s.tokens,cacheDust:s.cacheDust,omenDust:s.omenDust,mutation:s.boss?.type,clean:s.impacts===s.floorHits,score:s.score});state()
   }
   if(type==='boon'){event('abyss_boon',{id:d});sound('sky')}
   if(type==='set'){pulse=clock;sound('shield');event('suit_trigger',{id:d});burst(0,s.y+30,D.sets[d][5],18)}
@@ -136,14 +139,19 @@ function mount(env,E,A){
     const partner=s.chapter===2?1:s.chapter===5?2:0,had=B.owns(v,d,partner)
     reward=E.awards(s,stats,E.daily());gain=reward.xp
     if(s.trial==='eclipse')reward.deep.dust=X.finish(m,s,stats.depth)
-    if(s.replay)event('ghost_finish',{improved:X.record(m,s),oldBest,score:s.score,seconds:s.time})
+    if(s.replay){
+      s.splits=R.improve(runbook,s.replay)
+      event('ghost_finish',{splits:s.splits.scores,segmentsImproved:s.splits.improved.filter(Boolean).length,improved:X.record(m,s),oldBest,score:s.score,seconds:s.time})
+    }
+    if((s.trial==='eclipse'||s.trial==='weekly')&&R.drop(runbook,s))event('signature_drop',{id:s.unique})
     if(s.tour)reward.deep.dust=loot(s)?.dust||0
     if(!had&&B.owns(v,d,partner))s.newPet=partner
     if(reward.bonds)event('bond_end',{xp:s.bondXP,pet:s.pet,level:s.bond,assists:s.assists,prize:s.prize,season:B.completed(p)})
     if(accessible)reward.route=D.routes.findIndex((r,i)=>!accessible[i]&&routeOpen(i))
     if(s.deep)event('depth_end',{route:s.route,week:s.week?.id,won:s.won,floors:s.floors,dust:reward.deep.dust,score:s.score})
     if(s.level){
-      event('chapter_end',{mark:reward.voyage.mark,better:reward.voyage.better,won:s.won,gear:s.gear})
+      R.weatherPay(s,stats.depth);runbook.visits[s.chapter]=(runbook.visits[s.chapter]+1)%12
+      event('chapter_end',{weather:s.forecast,dust:s.weatherDust,mark:reward.voyage.mark,better:reward.voyage.better,won:s.won,gear:s.gear})
       if(reward.voyage.newRelics.length)event('relic_unlock',{count:V.gearCount(v)})
     }
     if(!s.practice){
@@ -174,10 +182,10 @@ function mount(env,E,A){
    if(lastRun)event('replay',{same:!!retry,delayMs:Math.round((clock-endAt)*1000),score:lastRun.score})
    attempt=retry?attempt+1:1;passed=false;trail=[];nextMessage=0
    const hero=guestHero<0?stats.hero:guestHero
-   env.loadScenes?.();game=E.create(mode,seed,notify,practice,{bonds:p,nova:z,eclipse:m,stop,trial,hero,chapter:node,gear:v.gear,day,route,suit:d.suit,training:stats.training[hero]});phase=game.s.choices?'draft':'run';particles=[];flash=-10;until=0;frames=seconds=last=0
+   env.loadScenes?.();game=E.create(mode,seed,notify,practice,{bonds:p,nova:z,eclipse:m,stride:runbook,stop,trial,hero,chapter:node,gear:v.gear,day,route,suit:d.suit,training:stats.training[hero]});phase=game.s.choices?'draft':'run';particles=[];flash=-10;until=0;frames=seconds=last=0
    if(trial==='abyss')game.s.firstBest=d.best
    if(trial==='eclipse')notify('boss',5)
-   sound('start');event('run_start',{seed,route,stop,awake:game.s.awake,resonance:game.s.resonance,rank:game.s.rank,item:game.s.item,trait:game.s.trait,pet:game.s.pet,tree:game.s.pet!=null?[...p.trees[hero]]:undefined,suit:game.s.suit,tryHero:guestHero>=0,attempt,challenge:!!challenge,first:stats.runs===0});if(game.s.choices)notify('draft');else state()
+   sound('start');event('run_start',{seed,route,stop,path:game.s.path,signature:game.s.signature,forecast:game.s.forecast,awake:game.s.awake,resonance:game.s.resonance,rank:game.s.rank,item:game.s.item,trait:game.s.trait,pet:game.s.pet,tree:game.s.pet!=null?[...p.trees[hero]]:undefined,suit:game.s.suit,tryHero:guestHero>=0,attempt,challenge:!!challenge,first:stats.runs===0});if(game.s.choices)notify('draft');else state()
  }
  function pause(){if(phase==='run'){phase='pause';state();event('pause')}}
  function resume(){phase='run';last=0;state()}
@@ -195,6 +203,7 @@ function mount(env,E,A){
    }
    V.reset(v,E.daily());D.rollover(d,E.daily());seasonReset()
    notice='';overwrite=-1
+   if(a==='map')env.loadScenes?.()
    if(a==='ascend'&&!horizons.includes(phase))focus=phase==='pets'?petIndex:p.pet
    if(a==='atlas'&&phase!==a)stop=Math.min(2,z.cleared)
    if(a==='vault'&&phase!==a)artifact=justFound??Math.max(0,z.active)
@@ -205,7 +214,7 @@ function mount(env,E,A){
   }
   if(pages.includes(phase)&&['back','pause'].includes(a)){
    if(phase==='map')home()
-   else action(horizons.includes(phase)||tabs.includes(phase)||bondPages.includes(phase)?'depth':deepPages.includes(phase)?backTo():'map')
+   else action(phase==='collection'||horizons.includes(phase)||tabs.includes(phase)||bondPages.includes(phase)?'depth':deepPages.includes(phase)?backTo():'map')
    return
   }
   if(phase==='end'&&a==='sailNext'&&game.s.tour&&game.s.won&&game.s.tour.index<2&&clock-endAt>.18){
@@ -269,6 +278,20 @@ function mount(env,E,A){
    const id=+a.slice(-1)
    if(p.wardrobe[id]){p.wear=p.wear===id?-1:id;persist();sound('sky');event('season_equip',{style:p.wear});state()}
    return
+  }
+  if(phase==='boons'&&a==='market'&&game.s.shop){phase='market';state();event('market_open',{floor:game.s.floors});return}
+  if(phase==='market'){
+   if(['pause','back','returnCamp'].includes(a)){phase='boons';state()}
+   if(/^buy[0-2]$/.test(a)&&R.buy(game.s,+a.slice(-1))){
+    sound('sky');event('treasure',{id:game.s.bought,floor:game.s.floors});state()
+   }
+   return
+  }
+  if(phase==='collection'&&/^unique[0-2]$/.test(a)&&R.equip(runbook,+a.slice(-1))){
+    persist();sound('sky');event('signature_equip',{id:runbook.slot});state();return
+  }
+  if(phase==='ascend'&&/^pathway[01]$/.test(a)&&R.path(runbook,m,focus,+a.slice(-1))){
+    bloom=clock;persist();sound('sky');event('pet_path',{pet:focus,path:runbook.paths[focus]});state();return
   }
   if(phase==='boons'&&a==='leave'){game.leave();return}
   if(phase==='isles'&&a==='prevPath'){route=d.islands&1?1:0;state();return}
@@ -393,7 +416,7 @@ function mount(env,E,A){
   baseU=u=Math.min(H/(small?356:338),W/(small?368:660))
   playerX=small?W*.165:W*.183
   const canvas=env.canvas||c.canvas;canvas.width=Math.round(W*d);canvas.height=Math.round(H*d)
-  c.setTransform(d,0,0,d,0,0);c.imageSmoothingEnabled=false
+  c.setTransform(d,0,0,d,0,0);c.imageSmoothingEnabled=true
  }
  function hit(x,y){
    for(const b of buttons)if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return b.a
@@ -402,17 +425,21 @@ function mount(env,E,A){
  function button(a,str,x,y,w,h,col=lime,play=false,size=18){
    x-=w/2;y-=h/2
    buttons.push({x,y,w,h:h+5,a})
-   panel(c,x,y,w,h,col,Math.min(13,h*.2),3,5)
-   rect(c,x+9,y+3,w-18,3,'rgba(255,255,255,.64)')
-   if(play){for(let i=0;i<5;i++)rect(c,x+w*.21+i*h*.053,y+h*.31+i*h*.038,h*.056,h*(.38-.076*i),ink)}
-   label(c,str,x+w*(play?.557:.5),y+h*.52,size)
+   const active=play||col===lime
+   const bg=active?'#f97042':'#203245'
+   panel(c,x,y,w,h,bg,5,1,0)
+   if(play){
+     c.beginPath();c.moveTo(x+w*.136,y+h*.38);c.lineTo(x+w*.136,y+h*.62);c.lineTo(x+w*.136+h*.18,y+h*.5);c.closePath();c.fillStyle=ink;c.fill()
+   }
+   label(c,str,x+w*(play?.543:.5),y+h*.51,size,active?'#101b27':'#eff5fa')
  }
  function world(s){
-  const home=!s,scroll=s?s.dist:0,t=env.still&&home?0:clock
+  if(!s){cover();return}
+  const scroll=s.dist,t=env.still?0:clock
   const area=s?.stage||0,bh=ground+2,bw=Math.max(W,bh*2)
   function backdrop(i){
     const pic=env.scenes?.[i],bg=pic?.width&&pic.naturalWidth!==0?pic:bay
-    const dx=(W-bw)*(small?[.725,.26,.73,.54][i]:.54)
+    const dx=(W-bw)*(small?[.985,.78,.73,.54][i]:.54)
     if(bg.width&&(bg!==bay||env.ready()))c.drawImage(bg,dx,Math.min(0,bh-bw/2)*.58,bw,bw/2)
   }
   rect(c,0,0,W,H,'#50c1f6')
@@ -466,10 +493,11 @@ function mount(env,E,A){
     rect(c,0,0,W,ground,'#5626ac24')
     if(!env.still)for(let i=0;i<10;i++){
      const x=W-((s.time*(155+i*16)+i*123)%(W+90)),y=H*(.14+(i*.173)% .47)
-     for(let j=0;j<5;j++)rect(c,x+j*8,y-j*3,10,3,['#fff9ca','#ffe168','#ffc247','#fff5a690','#fff5a640'][j])
-     diamond(c,x,y,5,cream)
+     c.beginPath();c.moveTo(x,y);c.lineTo(x+48,y-16);c.strokeStyle='#ffdda696';c.lineWidth=1.3;c.stroke()
+     diamond(c,x,y,3,cream)
     }
   }
+  if(s.forecast)A.weather(c,W,ground,s.skyId,env.still?0:s.time)
   track(c,W,H,ground,u,scroll,area)
   if(s)for(const p of s.portals){
     const x=playerX+(E.distance(p.at)-s.dist)*u
@@ -486,11 +514,7 @@ function mount(env,E,A){
     label(c,'上局止步',cx,ry,r)
    }
   }
-  if(home){
-    const xs=small?[.34,.46,.58,.7,.82]:[.318,.404,.49,.576,.662]
-    xs.forEach((x,i)=>item(c,{x:i*24,kind:'star'},W*x,ground-(small?44:45)*u-Math.sin(i*Math.PI/4)*(small?48:37)*u,u*(small?1:1.08),t))
-    item(c,{kind:'cone'},W*(small?.9:.794),ground,u*1.25,t)
-  }else for(const o of s.items){
+  for(const o of s.items){
    const x=playerX+(o.x-s.dist)*u
    if(o.blown||o.disarmed&&!o.prize)continue
    if(!o.done&&o.at>s.time&&o.at-s.time<1.22&&(o.kind==='ring'||o.attack!==undefined||['gate','bar','window'].includes(o.kind))){
@@ -507,18 +531,17 @@ function mount(env,E,A){
     panel(c,cx-44,cy-12,88,24,'#98f5ff',7,2,2);label(c,'二段跳 +80',cx,cy,13)
    }
   }
-  const scale=home?u*1.59:u*1.09,px=home?W*(small?.16:.194):playerX,py=ground-(s?.y||0)*u
+  const scale=u*1.09,px=playerX,py=ground-(s?.y||0)*u
   rect(c,px-scale*16,ground,scale*30,3*u,'#9b5954')
-  if(home)for(let i=0;i<3;i++)rect(c,px-(27+(i%2)*6)*scale,py-(8+i*5)*scale,(5+i*2)*scale,2*u,cream)
+
   const pt=env.still?0:t
   if(p.wear>=0)A.regalia(c,px,py-(s?.slide>0&&!s.y?13:24)*scale,scale,B.themes[p.wear][1],p.wardrobe[p.wear],pt)
   if(s?.fused&&s.active>0)A.fusion(c,px,py-25*u,u,s,env.still)
-  else if(home||s.pet!=null){
-    const id=home?p.pet:s.pet
-    const x=Math.max(19,px-(home?24:34)*scale),y=py-(home?49:50)*scale
-    if(home?m.awake&(1<<id):s.awake)A.spirit(c,Math.max(26,x),y,Math.min(home?2:1.43,scale),id,pt,1,home?z.active===id&&m.ranks[id]>=2:s.resonance)
-    else A.pet(c,x,y,Math.min(home?2.5:1.85,scale*1.26),id,home?B.level(p.xp[id]):s.bond,pt,env.still?0:Math.max(0,1-(clock-flash)*1.6))
-    if(phase==='home'&&!challenge)buttons.push({a:'pets',x:x-22,y:y-23,w:44,h:46})
+  else if(s.pet!=null){
+    const id=s.pet
+    const x=Math.max(19,px-34*scale),y=py-50*scale
+    if(s.awake)A.spirit(c,Math.max(26,x),y,Math.min(1.43,scale),id,pt,1,s.resonance,s.path)
+    else A.pet(c,x,y,Math.min(1.85,scale*1.26),id,s.bond,pt,env.still?0:Math.max(0,1-(clock-flash)*1.6))
   }
   if(s?.suit>=0&&d.glow&(1<<s.suit)){
     const color=D.sets[s.suit][5],t=env.still?0:s.time
@@ -529,12 +552,13 @@ function mount(env,E,A){
     A.crown(c,px,py-(s.slide>0?35:63)*u,.72*u)
   }
   if(s?.rush>0&&!env.still){
-   const colors=['#24e7ff','#fcf6b5','#ffd32a','#fd787b']
-   for(let i=0;i<trail.length;i++){
-    const p=trail[i],x=px+(p.dist-s.dist)*u
-    for(let j=0;j<4;j++)rect(c,x,ground-(p.y+29-j*4)*u,8*u,3.8*u,colors[j])
-    if(i%4===0)diamond(c,x,ground-(p.y+34)*u,3*u)
+   c.save();c.lineJoin='round'
+   for(const [dy,width,color] of [[24,10,'#ff733342'],[24,3,'#ff8c56'],[25,1,'#fff6ce'],[18,1,'#fff2ddbf']]){
+    c.beginPath()
+    for(const p of trail)c.lineTo(px+(p.dist-s.dist)*u,ground-(p.y+dy)*u)
+    c.lineWidth=width*u;c.strokeStyle=color;c.stroke()
    }
+   c.restore()
   }
   c.save()
   if(s?.evolved){
@@ -556,79 +580,136 @@ function mount(env,E,A){
       panel(c,x-17,y-80*u,34,18,'#213967',5,1,1);label(c,'最佳',x,y-70*u,11,'#baf6ff')
     }
   }
-  runner(c,px,py,scale,home?t*9+.95:s.time*17,s?.y>0,s?.inv,stats.kit,s?.slide>0&&!s.y,s?.hero??stats.hero)
+  runner(c,px,py,scale,s.time*17,s?.y>0,s?.inv,stats.kit,s?.slide>0&&!s.y,s?.hero??stats.hero)
   c.restore()
   if(stats.wins&4)A.crown(c,px,py-(s?.slide>0&&!s.y?25:45)*scale,scale*.82)
   if(s?.shield||s?.magnet>0&&!s.active){c.beginPath();c.arc(px,py-22*u,32*u,0,Math.PI*2);c.fillStyle='#50edff35';c.fill();c.strokeStyle=s.magnet>0?'#ff83ce':'#ddffff';c.lineWidth=3;c.stroke()}
   if(s)for(const p of particles)diamond(c,px+p.x*u,ground-p.y*u,p.life*8*u,p.col)
  }
- function drawHome(){
-  const tw=Math.min(W*(small?.76:.433),H*(small?.55:.89)),ty=H*(small?(env.native?.247:.213):.224)
-  title(c,W/2,ty,tw,env.still?0:clock)
-  const h=Math.min(small?53:64,Math.max(36,H*.104)),w=h*3.65,y=small?Math.max(ty+tw*.22+h*.8,H*.407):H*.514
-  button('play',challenge?'接受挑战':'开始游戏',W/2,y,w,h,lime,true,h*.407)
-  const bookY=small?y+h*.52+31:Math.min(26,Math.max(15,W*.022))+21
-  const compact=!small&&W<900,bookX=small?W/2:compact?W-80:W-112
-  const row=small&&H<440?42:50,bh=compact||small&&H<440?32:38
-  const at=small?bookY+row:bookY+(compact?44:52)
-  const tiny=small&&!env.native&&at+row+22>=ground-26&&!challenge
-  const pair=small&&env.native||tiny
-  button('book','旅程手册 · Lv.'+E.level(stats.xp),bookX-(pair?63:0),bookY,pair?140:small?166:compact?128:178,bh,'#ffdc69',false,compact||pair?13:16)
-  const left=small?W/2-70:compact?80:112
-  button('crew','角色 · '+E.heroes[stats.hero].name,left,small?at:at+3,small?128:compact?128:166,bh,'#9ceaff',false,compact?14:16)
-  const right=small?W/2+70:bookX
-  button('arena','    挑战馆',right,at,small?128:compact?128:178,bh,'#ffadbe',false,compact?14:16)
-  A.mask(c,0,right-34,at,22,clock)
-  const ready=v.progress.some((_,i)=>V.ready(v,i))
-  const mapLabel=ready?'冒险 · 领奖':'冒险地图'
-  if(tiny)button('map',mapLabel,W/2+76,bookY,120,bh,'#77f1cd',false,14)
-  else if(!challenge&&(!small||at+row+22<ground-26)){
-    const dx=small?W/2-70:left,dy=at+row+1
-    const width=small?128:compact?128:166
-    button('dragon','    龙王远征',dx,dy,width,bh,'#d5b3ff',false,compact||small?14:16)
-    const ax=small?W/2+70:bookX
-    button('map','    '+mapLabel,ax,dy,small?128:compact?128:178,bh,'#77f1cd',false,compact||small?14:16)
-    A.relic(c,0,ax-(small||compact?42:56),dy,.7)
-    if(ready)diamond(c,ax+(small?56:60),dy-14,7,'#ff4567')
-    A.dragon(c,dx-(small||compact?43:53),dy,25,env.still?0:clock)
+ function cover(){
+  const pic=env.cover
+  rect(c,0,0,W,H,'#0b1523')
+  if(pic?.width&&pic.height&&pic.naturalWidth!==0){
+   const h=small?H*(env.native?.51:.56):Math.max(H,W*.5),w=h*pic.width/pic.height
+   c.drawImage(pic,(W-w)*(small?.913:.67),small?(env.native?H*.085:H<530?36:13):0,w,h)
   }
-  if(challenge||mode==='d'){
-   const text=challenge?'目标 '+challenge.target+' 分':'每日 60 秒 · 统一能力'
-   const sy=small?y-h/2-23:at+row+46
-   const cx=small?W/2:bookX
-   if(!small||sy>ty+tw*.23+15){
-     panel(c,cx-69,sy-12,138,24,cream,7,2,2);label(c,text,cx,sy,12)
+  const shade=c.createLinearGradient(0,0,0,H)
+  shade.addColorStop(0,small?'#060e1c77':'#07101b22')
+  if(small&&!env.native){
+   shade.addColorStop((H<530?36:13)/H,'#0b1523')
+  }
+  shade.addColorStop(small?.25:.54,'#07101b00')
+  shade.addColorStop(small?(env.native?.58:.55):.87,small?'#091320':'#07111ce6')
+  shade.addColorStop(1,'#080f19')
+  rect(c,0,0,W,H,shade)
+  if(small){
+   const veil=c.createLinearGradient(0,0,W,0)
+   veil.addColorStop(0,'#071321c9');veil.addColorStop(.7,'#09142000')
+   rect(c,0,0,W,H,veil)
+  }
+ }
+ function drawHome(){
+  const wide=!small,native=env.native,gold='#ff673c',snow='#f6f8fb',dim='#a7b7c8'
+  const left=wide?W*.067:W*.069,top=wide?H*.266:H*(native?.256:H<530?.228:.205)
+  const size=wide?Math.min(W*.079,H*.167):Math.min(W*.118,H*.096)
+  const write=(str,x,y,px,color=snow,weight=600,align='left',font='Arial')=>{
+    c.fillStyle=color;c.font=weight+' '+px+'px '+font+',"PingFang SC","Microsoft YaHei",sans-serif';c.textAlign=align;c.textBaseline='middle';c.fillText(str,x,y)
+  }
+  const stroke=(pts,color,width=1.5)=>{
+    c.beginPath();pts.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.strokeStyle=color;c.lineWidth=width;c.stroke()
+  }
+  const tap=(a,x,y,w,h)=>buttons.push({a,x:x-w/2,y:y-h/2,w,h})
+  const icons={
+   crew:[[[4,19],[5,15],[9,13],[15,13],[19,15],[20,19]],[[8,7],[9,4],[12,3],[15,4],[16,7],[15,10],[12,11],[9,10],[8,7]]],
+   arena:[[[6,4],[18,4],[17,11],[14,14],[10,14],[7,11],[6,4]],[[6,6],[2,6],[3,10],[8,12]],[[18,6],[22,6],[21,10],[16,12]],[[12,14],[12,20]],[[7,20],[17,20]]],
+   dragon:[[[13,2],[5,13],[11,13],[10,22],[20,9],[14,9],[15,2]]],
+   map:[[[2,5],[9,3],[15,6],[22,3],[22,18],[15,21],[9,18],[2,21],[2,5]],[[9,3],[9,18]],[[15,6],[15,21]]],
+   depth:[[[12,2],[22,10],[12,21],[2,10],[12,2]],[[7,10],[12,6],[17,10],[12,15],[7,10]]],
+   book:[[[2,4],[8,4],[12,6],[16,4],[22,4],[22,19],[16,19],[12,21],[8,19],[2,19],[2,4]],[[12,6],[12,21]]],
+   pets:[[[3,16],[5,5],[10,9],[15,9],[20,5],[21,16],[12,21],[3,16]],[[8,14],[10,14]],[[14,14],[16,14]]]
+  }
+  function nav(a,str,x,y,w,h,sub){
+    tap(a,x,y,w,h)
+    const k=wide?Math.min(1.12,W/1050):.84
+    c.save();c.translate(x-w*.43,y-12*k);c.scale(k,k)
+    c.lineJoin='round';c.lineCap='round'
+    for(const pts of icons[a])stroke(pts,a==='depth'?gold:'#d7e2eb',1.7)
+    c.restore()
+    const dx=x-w*.43+32*k
+    write(str,dx,y-(sub?8:0),wide?Math.min(17,W*.016):14,snow,600)
+    if(sub)write(sub,dx,y+13,11,dim,500)
+  }
+  const bestText=String(best()||0).padStart(5,'0')
+  if(wide){
+   write('PERSONAL BEST',left,H*.696,Math.min(12,W*.0115),dim,600)
+   write(bestText,left+Math.min(115,W*.108),H*.696,Math.min(20,W*.019),snow,600,'left','Menlo')
+  }else{
+   const y=native?Math.min(85,H*.105+4)+18:28
+   write('最佳',left,y,12,dim)
+   write(bestText,left+35,y,16,snow,650,'left','Menlo')
+   if(!native){panel(c,W-135,10,122,36,'#07111dd9',6);nav('depth','星渊探险',W-68,y,114,40)}
+   else{
+    button('audio',stats.sound?'有声':'静音',W-105,y,57,31,cream,false,13)
+    button('help','玩法',W-41,y,56,31,cream,false,13)
    }
   }
-  if(!challenge){
-    const x=small?(env.native?W/2:W-77):left,y=small?(env.native?at+row*2+1:28):at+row*2+2
-    if(!env.native||y<ground-32)button('depth','星渊探险  ›',x,y,small?120:compact?128:166,small?31:bh,'#ffc578',false,small?14:16)
-  }
-  if(env.native){
-   label(c,'轻点跳跃 · 再点二段跳 · 红门按 ↓ 滑铲',W/2,H-27,14,ink)
-   button('help','玩法',W-49,Math.min(104,H*.105+23),69,35,cream,false,15)
-   button('audio',stats.sound?'有声':'静音',W-125,Math.min(104,H*.105+23),66,35,cream,false,15)
-   button(mode==='d'?'c':'d',mode==='d'?'切回经典':'每日挑战',W/2+80,bookY,118,bh,cream,false,14)
+  const by=top-size*.83
+  rect(c,left,by-1,wide?36:20,2,gold)
+  write('S U N S E T   /   S P R I N T',left+(wide?48:28),by,wide?Math.max(10,size*.139):9,'#ffc8ae',600)
+  c.save();c.translate(left,top);c.transform(1,0,-.128,1,0,0)
+  write('落日疾跑',0,0,size,snow,900);c.restore()
+  const bh=wide?Math.max(38,Math.min(H*.105,62)):Math.min(53,Math.max(39,H*.092))
+  const bw=wide?Math.min(245,W*.248):Math.min(225,W*.62)
+  const cy=wide?H*.545:H*.407,cx=wide?left+bw/2:W/2
+  const subtitle=challenge?'好友目标  '+challenge.target+' 分':mode==='d'?'每日挑战   /   60 秒公平赛':'经典模式   /   无限续跑'
+  if(wide||H>=490&&!native)write(subtitle,left,top+size*.82,wide?Math.min(16,W*.016):12,'#ecedf1',500)
+  tap('play',cx,cy,bw,bh)
+  c.save();c.translate(cx,cy);c.transform(1,0,-.12,1,0,0)
+  const orange=c.createLinearGradient(-bw/2,0,bw/2,0)
+  orange.addColorStop(0,'#ff7443');orange.addColorStop(1,'#ef4e28')
+  rect(c,-bw/2,-bh/2,bw,bh,orange)
+  rect(c,bw/2+4,-bh/2,3,bh,gold)
+  c.restore()
+  write(challenge?'接受挑战':'开始游戏',cx-bw*.075,cy+1,Math.min(21,bh*.4),snow,700,'center')
+  stroke([[cx+bw*.235,cy],[cx+bw*.343,cy]],snow,2);stroke([[cx+bw*.309,cy-6],[cx+bw*.343,cy],[cx+bw*.309,cy+6]],snow,2)
+  const ready=v.progress.some((_,i)=>V.ready(v,i))
+  const items=[['map',ready?'冒险领奖':'冒险地图','CHAPTER  '+String(Math.min(4,Math.floor(V.frontier(v)/3)+1)).padStart(2,'0')],['depth','星渊探险','ABYSS  /  '+d.best+'F'],['crew','角色小队',E.heroes[stats.hero].name],['pets','伙伴进化',B.pets[p.pet][0]],['arena','挑战馆','TRIALS'],['dragon','龙王远征','BOSS'],['book','旅程手册','LV. '+E.level(stats.xp)]]
+  if(wide){
+   const step=(W-2*left)/7,yy=H*.893
+   rect(c,left,yy-H*.083,W-left*2,1,'#ffffff42')
+   items.forEach(([a,str,sub],i)=>nav(a,str,left+step*(i+.5),yy,step,H*.15,W>870&&H>365?sub:null))
+   if(native)button(mode==='d'?'c':'d',mode==='d'?'切回经典':'每日挑战',left+60,H*.697,120,34,cream,false,14)
+  }else{
+   const gap=Math.min(native?60:77,H*.111),w=(W-2*left)/2
+   const y0=native?H*.48:Math.max(cy+bh/2+32,H*.583)
+   if(native){
+    button('book','旅程手册 · Lv.'+E.level(stats.xp),W*.339,y0,W*.39,34,cream,false,13)
+    button(mode==='d'?'c':'d',mode==='d'?'切回经典':'每日挑战',W*.723,y0,W*.32,34,cream,false,13)
+   }
+   const rows=native?[['crew','pets'],['depth','map'],['dragon','arena']]:[['map','crew'],['arena','pets'],['dragon','book']]
+   rows.forEach((row,i)=>{
+    const y=native?H*.655+(i-1)*gap:y0+i*gap
+    rect(c,left,y-gap*.49,W-2*left,.8,'#ffffff2f')
+    row.forEach((a,j)=>{
+     const [,str,sub]=items.find(x=>x[0]===a)
+     nav(a,str,left+w*(j+.5),y,w,gap,H>505?sub:null)
+    })
+   })
+   if(H>500)write(native?'轻点跳跃    /    再点二段跳    /    红门滑铲':'F O R M A    •    R U N N I N G   C L U B',W/2,H*.935,native?12:9,dim,500,'center')
   }
  }
  function hud(s){
    const pad=small?12:Math.min(26,Math.max(15,W*.022)),top=env.native?Math.min(85,H*.105+4):pad,k=Math.max(.78,Math.min(1.18,W/930,H/440))
-   if(!s){
-     const val=String(best()).padStart(5,'0')
-     c.save();c.translate(pad,top);c.scale(k,k)
-     panel(c,0,0,154,40,'#fffbee',10,2.6,3);pixel(c,'cup',10,8,1.95)
-     label(c,'最佳',60,21,15);label(c,val,112,21,19,ink,'center',true);c.restore()
-     return
-   }
+   if(!s)return
    c.save();c.translate(pad,top);c.scale(k,k)
-   panel(c,0,0,157,65,cream,10,2.8,3)
+   panel(c,0,0,157,65,'#0a1525e8',10,2.8,3)
    if(s.trial==='rings'){
-     label(c,'星环试炼',78,18,16);label(c,String(s.score).padStart(5,'0'),78,46,25,ink,'center',true)
+     label(c,'星环试炼',78,18,16,cream);label(c,String(s.score).padStart(5,'0'),78,46,25,cream,'center',true)
    }else{
-   for(let i=0;i<3;i++){c.globalAlpha=s.hp>i?1:.18;pixel(c,'heart',11+i*25,9,1.95)}
-   c.globalAlpha=1;pixel(c,'star',92,7,1.4);label(c,String(s.stars),120,19,17,ink,'left',true)
-   label(c,String(s.score).padStart(5,'0'),12,47,25,ink,'left',true)
-   label(c,'×'+s.combo,139,47,16,'#ba4828','right',true)
+   for(let i=0;i<3;i++){c.globalAlpha=s.hp>i?1:.18;rect(c,12+i*24,16,20,6,'#ff8054')}
+   c.globalAlpha=1;diamond(c,104,19,8,'#ffca6a');label(c,String(s.stars),120,19,17,cream,'left',true)
+   label(c,String(s.score).padStart(5,'0'),12,47,25,cream,'left',true)
+   label(c,'×'+s.combo,139,47,16,'#ffa374','right',true)
    }c.restore()
    if(phase==='run'){
     const yy=top+65*k+9,active=s.rush>0
@@ -636,37 +717,45 @@ function mount(env,E,A){
     const tight=small&&!!fight&&ground-228*u<top+305
     if(!tight){
     c.save();c.translate(pad,yy);c.scale(k,k)
-    panel(c,0,0,157,36,active?'#ffdc66':cream,9,2.5,2)
-    if(s.trial==='rings'){
-      label(c,'穿环  '+s.rings+' / 12',78,19,16)
+    panel(c,0,0,157,36,active&&!s.replay&&!s.forecast?'#ffb67e':ink,9,2.5,2)
+    if(s.forecast){
+      const [name,,color]=R.skies[s.skyId]
+      const next=R.skies[s.forecast[1]][0]
+      panel(c,0,0,157,36,ink,6)
+      label(c,s.changed?name+' · '+['越障加分','滑铲变短','回能减半','精准穿环'][s.skyId]:name+'  →  '+next+'  '+Math.ceil(s.changeAt-s.time)+'s',78,19,14,color)
+    }else if(s.replay){
+      const i=Math.max(0,R.marks.findIndex(n=>n>s.time)),old=runbook.bests[i]
+      label(c,R.names[i]+'  '+(old?'段最佳 '+old:'首次挑战'),78,19,14,cream)
+    }else if(s.trial==='rings'){
+      label(c,'穿环  '+s.rings+' / 12',78,19,16,cream)
     }else if(active){
       label(c,s.hero===1&&s.active?'吸星 ×'+(2+s.tier):'流星 ×2',11,14,15,ink,'left');label(c,s.rush.toFixed(1)+'s',145,14,14,ink,'right',true)
       rect(c,10,25,137,5,ink);rect(c,10,25,137*s.rush/5,5,'#fc573d')
     }else{
-      label(c,'越障蓄能',10,19,15,ink,'left')
+      label(c,'越障蓄能',10,19,15,cream,'left')
       for(let j=0;j<3;j++){
-       rect(c,80+j*23,10,20,16,ink);rect(c,82+j*23,12,16,12,j<s.charge?lime:'#d6dce6')
+       rect(c,80+j*23,10,20,16,ink);rect(c,82+j*23,16,16,5,j<s.charge?lime:'#425366')
       }
     }
     c.restore()
     const sx=W-pad-65
     if(H>260){
-    panel(c,sx-65,top+54,130,46,cream,8,2,2)
+    panel(c,sx-65,top+54,130,46,'#0a1525e8',8,2,2)
     if(s.trial){
       if(s.replay){
         const g=X.pose(m.ghost,s.time),delta=g?X.difference(m.ghost,s.replay):0
-        label(c,g?g.done?'已过幽灵终点':'最佳  '+m.ghost.score:'首次计分',sx,top+67,14)
-        label(c,g?delta===0?'与最佳持平':(delta>0?'领先 ':'落后 ')+Math.abs(delta)+' 分':'留下你的幽灵',sx,top+87,13,delta<0?'#a43646':'#126959')
+        label(c,g?g.done?'已过幽灵终点':'最佳  '+m.ghost.score:'首次计分',sx,top+67,14,cream)
+        label(c,g?delta===0?'与最佳持平':(delta>0?'领先 ':'落后 ')+Math.abs(delta)+' 分':'留下你的幽灵',sx,top+87,13,delta<0?'#ffa082':'#85e4c6')
       }else if(s.deep){
         const l=s.island
-        label(c,l?l.name:s.week?'本周 · '+s.week.name:(s.elite?'精英':'深渊')+' · 第 '+(s.floors+1)+' 层',sx,top+67,14)
-        label(c,s.trial==='eclipse'?'阶段 '+s.boss.phase+' / 3':s.omen!=null?X.omens[s.omen][0]:l?(l.key==='rings'?'穿环 ':l.key==='defeats'?'击败首领 ':'蓝门 ')+s[l.key]+' / '+l.goal:s.week?'每周世界首领':s.pact!=null?['通关 +5 砂','通关 +3 砂','护盾补给',s.impacts===s.floorHits?'零碰撞 +5 砂':'契约已破',s.casts===s.pactCasts?'不开大 +3 砂':'契约已破','借月之光','通关 +12 亲密','拾星 '+(s.stars-s.floorStars)+'/20','星光休憩'][s.pact]:'星砂 +'+s.earned+(s.boon===4?' · 无碰撞':s.boon===5?' · '+(s.stars-s.floorStars)+'/22':''),sx,top+87,13,'#983947')
+        label(c,l?l.name:s.week?'本周 · '+s.week.name:(s.elite?'精英':'深渊')+' · 第 '+(s.floors+1)+' 层',sx,top+67,14,cream)
+        label(c,s.trial==='eclipse'?'阶段 '+s.boss.phase+' / 3':s.omen!=null?X.omens[s.omen][0]:l?(l.key==='rings'?'穿环 ':l.key==='defeats'?'击败首领 ':'蓝门 ')+s[l.key]+' / '+l.goal:s.week?'每周世界首领':s.pact!=null?['通关 +5 砂','通关 +3 砂','护盾补给',s.impacts===s.floorHits?'零碰撞 +5 砂':'契约已破',s.casts===s.pactCasts?'不开大 +3 砂':'契约已破','借月之光','通关 +12 亲密','拾星 '+(s.stars-s.floorStars)+'/20','星光休憩'][s.pact]:'星砂 +'+s.earned+(s.boon===4?' · 无碰撞':s.boon===5?' · '+(s.stars-s.floorStars)+'/22':''),sx,top+87,13,'#ffac7e')
       }else{
-      label(c,s.level?s.level.code+' '+s.level.name:s.trial==='rings'?(s.rings>=9?'已达标':'还差 '+(9-s.rings)+' 环'):E.trials[s.trial].name,sx,top+67,14)
-      label(c,s.level?V.goalText(s.level,s):s.trial==='dragon'?(s.rainbow?'三色 · 分数 ×1.25':s.evolved?(s.overdrive?'超载 · ':'进化 · ')+E.evolutions[s.hero][0]:s.picks.map(id=>E.perks[id][0]).join(' + ')):s.trial==='secret'?'点亮 '+s.seals+' / 3 · 需 2 门':s.trial==='duel'?'击退 '+s.defeats+' / 2':'每 3 环 +1 星晶',sx,top+87,13,'#983947')
+      label(c,s.level?s.level.code+' '+s.level.name:s.trial==='rings'?(s.rings>=9?'已达标':'还差 '+(9-s.rings)+' 环'):E.trials[s.trial].name,sx,top+67,14,cream)
+      label(c,s.level?V.goalText(s.level,s):s.trial==='dragon'?(s.rainbow?'三色 · 分数 ×1.25':s.evolved?(s.overdrive?'超载 · ':'进化 · ')+E.evolutions[s.hero][0]:s.picks.map(id=>E.perks[id][0]).join(' + ')):s.trial==='secret'?'点亮 '+s.seals+' / 3 · 需 2 门':s.trial==='duel'?'击退 '+s.defeats+' / 2':'每 3 环 +1 星晶',sx,top+87,13,'#ffac7e')
       }
     }else{
-    label(c,(s.practice?'试跑 · ':'第'+s.lap+'圈 · ')+E.areas[s.stage],sx,top+67,13)
+    label(c,(s.practice?'试跑 · ':'第'+s.lap+'圈 · ')+E.areas[s.stage],sx,top+67,13,cream)
     for(let i=0;i<4;i++)A.crest(c,sx+(i-1.5)*27,top+87,.68,i,s.lapMask&(1<<i))
     }
     }
@@ -707,11 +796,11 @@ function mount(env,E,A){
      label(c,passed?'已超越上局距离':'上局 '+previous.score+' 分',x,top+126,13)
     }
     let x=W-pad-44,y=top
-    panel(c,x,y,44,42,cream,10,2.5,3);rect(c,x+14,y+12,6,18,ink);rect(c,x+24,y+12,6,18,ink)
+    panel(c,x,y,44,42,ink,7);rect(c,x+15,y+13,4,16,cream);rect(c,x+24,y+13,4,16,cream)
     buttons.push({x:x-4,y:y-4,w:52,h:52,a:'pause'})
     if((s.trial||s.practice||mode==='d'||challenge)&&!(s.trial==='dragon'&&s.victory)){
       const text=s.trial?Math.ceil(Math.max(0,(s.until||s.island?.duration||s.level?.duration||E.trials[trial].duration)-s.elapsed))+' s':s.practice||mode==='d'?Math.ceil(Math.max(0,(s.practice?E.marks[practice+1]:60)-s.time))+' s':'目标 '+challenge.target
-      const w=Math.min(88,x-pad-157*k-13);panel(c,x-w-8,y,w,40,cream,9,2.5,3);label(c,text,x-8-w/2,y+21,text.length>7?11:14)
+      const w=Math.min(88,x-pad-157*k-13);panel(c,x-w-8,y,w,40,ink,7);label(c,text,x-8-w/2,y+21,text.length>7?11:14,cream)
     }
    }
  }
@@ -721,8 +810,9 @@ function mount(env,E,A){
   const scale=Math.min(1.15,(W-32)/356,(H-30)/(end?382:320))
   c.save();c.translate(W/2,H/2);c.scale(scale,scale)
   const half=end?186:155
-  panel(c,-178,-half,356,half*2,cream,19,4,7)
-  const center=(txt,y,size,color)=>label(c,txt,0,y,size,color||ink)
+  const dark=end&&(game.s.level||game.s.deep||game.s.replay)
+  panel(c,-178,-half,356,half*2,dark?'#0c1b29':cream,10,2,4)
+  const center=(txt,y,size,color)=>label(c,txt,0,y,size,dark?(color==='#81412c'?'#ffa779':color?'#b9cfe0':cream):color||ink)
   const start=buttons.length
   if(phase==='help'){
    center('玩法说明',-124,25)
@@ -743,8 +833,12 @@ function mount(env,E,A){
     center(!oldBest?'幽灵已记录':record?'刷新个人最佳！':s.score===oldBest?'追平个人最佳':'追逐我的幽灵',-146,24)
     center(String(s.score),-96,44)
     center(!oldBest?'下局可以挑战这次的自己':record?'超越原纪录 '+(s.score-oldBest)+' 分':'再得 '+(oldBest-s.score+1)+' 分就能刷新纪录',-51,16)
-    center(s.time.toFixed(1)+' 秒   ·   '+s.stars+' 星   ·   最高连击 '+s.max,-16,15)
-    center('+'+gain+' XP    +'+reward.crystals+' 星晶',14,15)
+    R.names.forEach((name,i)=>{
+     const x=(i-1.5)*74,n=s.splits.scores[i]
+     label(c,name,x,-20,13,'#b9cfe0')
+     label(c,n?String(n):'—',x,1,17,cream)
+     label(c,s.splits.improved[i]?'新纪录':n?'差 '+(runbook.bests[i]-n):'未完成',x,21,11,s.splits.improved[i]?'#ffa779':'#aabccc')
+    })
     button('play','再追一次',0,64,269,46,lime,true,20)
     button('race','幽灵竞速',-77,126,138,38,'#94e5ff',false,16)
     button('home','返回首页',77,126,138,38,cream,false,16)
@@ -1043,23 +1137,6 @@ function mount(env,E,A){
   left(phase==='atlas'?N.maps[p.theme][0]:phase==='vault'?'传说宝库':'流派手册',-154,-242,22,color)
   button('back','返回',124,-245,70,30,cream,false,14)
   tabs.forEach((id,i)=>button(id,['赛季冒险','传说装备','流派切换'][i],(i-1)*107,-193,99,34,id===phase?lime:'#afaddf',false,15))
-  if(phase==='throne'&&a==='eclipse'||phase==='race'&&a==='ghost'||phase==='ascend'&&a==='abyss'){
-   challenge=null;env.clearHash();trial=a;start();return
-  }
-  if(phase==='ascend'&&(/^pair[0-2]$/.test(a)||['awaken','temper','align'].includes(a))){
-   if(/^pair[0-2]$/.test(a)){focus=+a.slice(-1);bloom=-10;state();return}
-   if(a==='awaken'&&B.owns(v,d,focus)&&X.awaken(m,p,focus)){
-    p.pet=focus;bloom=clock;sound('fuse'+focus);env.vibrate()
-   }else if(a==='temper'&&X.temper(m,z,d,focus)){
-    sound('victory');env.vibrate()
-   }else if(a==='align'&&B.owns(v,d,focus)&&(m.awake&(1<<focus))){
-    if(p.pet===focus&&(z.active===focus||!z.book[focus].mask)){action('pets');return}
-    p.pet=focus
-    if(z.book[focus].mask)N.equip(z,focus,z.book[focus].chosen)
-    sound('sky')
-   }else return
-   persist();event('eclipse_growth',{action:a,i:focus,rank:m.ranks[focus]});state();return
-  }
   if(phase==='atlas'){
    const stage=N.stage(p,stop),pts=[[-97,56],[83,-10],[-48,-98]]
    const grad=c.createLinearGradient(0,-157,0,102)
@@ -1174,7 +1251,7 @@ function mount(env,E,A){
     })
     panel(c,-156,-29,312,177,'#352f65',12,2,2)
     for(let j=0;j<15;j++)diamond(c,-145+j*79%277,-19+j*99%144,2,color+'55')
-    if(m.awake&(1<<i))A.spirit(c,-93,31,2.63,i,t)
+    if(m.awake&(1<<i))A.spirit(c,-93,31,2.63,i,t,1,false,runbook.paths[i])
     else A.pet(c,-93,31,4.2,i,l,t,.67)
     text(pet[2]+'  Lv.'+l,10,17,color,54)
     text(ok?l===3?'亲密度已满':'亲密度  '+p.xp[i]+' / '+B.thresholds[l]:pet[3],40,14,cream,54)
@@ -1234,6 +1311,40 @@ function mount(env,E,A){
    for(const b of buttons){b.x=W/2+b.x*k;b.y=H/2+b.y*k;b.w*=k;b.h*=k}
    c.restore()
  }
+ function collection(){
+  const market=phase==='market',s=game?.s
+  const k=Math.min(1.18,(W-15)/354,(H-22)/548)
+  rect(c,0,0,W,H,'#020a14ce');c.save();c.translate(W/2,H/2);c.scale(k,k)
+  panel(c,-177,-274,354,548,'#0c1725')
+  const txt=(v,x,y,size=14,color=cream)=>label(c,v,x,y,size,color,'left')
+  txt(market?'隐藏商店  /  深渊秘宝':'首领专装',-152,-233,21)
+  button(market?'returnCamp':'depth',market?'回营地':'返回',115,-234,79,34,cream,false,14)
+  txt(market?'本局遗晶  '+s.tokens+'    ·    每次到访可买一件':'仅能装备一件   /   冒险与星渊生效',-151,-187,14,'#ffae86')
+  const list=market?s.shop:[0,1,2]
+  list.forEach((i,j)=>{
+   const y=-112+110*j,owned=runbook.mask&(1<<i),active=runbook.slot===i
+   const [name,note,value]=market?R.treasures[i]:R.uniques[i]
+   const disabled=market?s.bought!=null||s.tokens<value:!owned
+   panel(c,-155,y-48,310,99,'#192b3e')
+   rect(c,-155,y-34,2,68,active||market?'#ff7950':'#496584')
+   txt(name,-135,y-23,18)
+   txt(market?note:value,-135,y+5,13,'#bad2e5')
+   txt(market?value+' 遗晶  /  '+(i<4?'本局持续':'立即生效'):owned?'已收藏':'击败'+note+'获得',-135,y+29,12,'#edb595')
+   const labelText=market?s.bought===i?'已购入':s.bought!=null?'已限购':disabled?'不足':'购买':active?'卸下':owned?'装备':'待获取'
+   if(disabled)label(c,labelText,106,y,14,'#b3c1cb')
+   else button((market?'buy':'unique')+j,labelText,104,y,75,36,active?cream:lime,false,15)
+  })
+  if(market){
+    txt('通关、无碰撞、穿环各得 1 遗晶',-148,182,14)
+    txt('遗晶与秘宝仅限本局，不消耗星砂',-148,210,13,'#a1b6c9')
+    txt('当前秘宝   '+R.treasures.slice(0,4).filter((_,i)=>s.relics&(1<<i)).map(r=>r[0]).join('  '),-148,239,12,'#ffab80')
+  }else{
+    txt('首次获得专装时，空槽会自动装备',-151,187,14,'#bdd2e0')
+    button('throne','挑战蚀日凰',0,233,296,45,lime,true,17)
+  }
+  for(const b of buttons){b.x=W/2+b.x*k;b.y=H/2+b.y*k;b.w*=k;b.h*=k}
+  c.restore()
+ }
  function observatory(){
    const k=Math.min(1.18,(W-15)/354,(H-22)/548),t=env.still?0:clock
    rect(c,0,0,W,H,'#100d36b9')
@@ -1251,14 +1362,18 @@ function mount(env,E,A){
    if(phase==='ascend'){
     const i=focus,[name,skill,boost,link]=X.forms[i],color=B.pets[i][1],l=m.ranks[i],cost=X.costs[l]
     const ok=B.owns(v,d,i),awake=m.awake&(1<<i),has=z.book[i].mask,paired=p.pet===i&&z.active===i
-    B.pets.forEach(([name,col],j)=>button('pair'+j,name+(m.awake&(1<<j)?' ✦':''),(j-1)*107,-142,94,31,i===j?col:'#817fab',false,15))
+    B.pets.forEach(([name,col],j)=>button('pair'+j,name+(m.awake&(1<<j)?' ✦':''),(j-1)*107,-142,94,31,i===j?lime:'#817fab',false,15))
     field(-113,135,'#363269')
     const readyToEvolve=ok&&p.xp[i]>=80
     const age=env.still?2:clock-bloom
-    if(awake)A.spirit(c,-86,-43,2.81,i,t,age*1.16,l>=2)
+    if(awake)A.spirit(c,-95,-43,2.41,i,t,age*1.16,l>=2&&paired,runbook.paths[i])
     else A.pet(c,-86,-43,3.4,i,B.level(p.xp[i]),t)
-    text(awake?name:B.pets[i][0]+' → '+name,-90,awake?19:15,color,60)
-    text(awake||readyToEvolve?skill:ok?'亲密度 '+p.xp[i]+' / 80':B.pets[i][3],-61,13,cream,60)
+    const langs=R.branches[i],choice=runbook.paths[i]
+    if(awake){
+     langs.forEach(([title],j)=>button('pathway'+j,title,14+j*84,-92,77,29,j===choice?lime:cream,false,14))
+     if(choice)diamond(c,-95,-10,6,'#ff9272')
+    }else text(B.pets[i][0]+' → '+name,-90,15,color,60)
+    text(awake?langs[choice][1]:readyToEvolve?skill:ok?'亲密度 '+p.xp[i]+' / 80':B.pets[i][3],-56,awake?11:13,cream,55)
     button(awake?'align':readyToEvolve?'awaken':'pets',awake?(paired?'已配对 · 换伙伴':has?'一键配对':p.pet===i?'已同行 · 换伙伴':'带它同行'):readyToEvolve?'免费觉醒':'查看伙伴',58,-16,159,36,color,false,15)
     field(34,109,'#412958')
     A.artifact(c,-94,86,2.38,i,t)
@@ -1287,10 +1402,10 @@ function mount(env,E,A){
      c.restore()
     }
     text(g?'个人最佳  '+g.score+' 分':'记录第一次奔跑',24,20,'#96f7ff')
-    text('60 秒固定赛道 · 比拼得分',87,20)
-    text('统一能力，关闭伙伴、装备与大招',120,15)
-    text(g?'蓝色残影重现你最佳一局的跳跃和滑铲':'首次结算留下幽灵，之后只保存更高分',150,14,'#b5e7ff')
-    text('只保存在本机 · 不影响经典和每日纪录',178,13,'#d1c7ff')
+    text('60 秒固定赛道 · 比拼得分',79,18)
+    text('统一能力 · 各赛段分别保留最高得分',105,13)
+    R.names.forEach((name,j)=>{const x=(j-1.5)*77;text(name,134,13,'#a9c6d9',x);text(runbook.bests[j]||'—',155,17,'#ffb389',x)})
+    text('本机记录 · 蓝色残影回放整局最高分',184,13,'#d1c7ff')
     button('ghost',g?'挑战我的幽灵':'跑出首个纪录',0,231,264,48,lime,true,20)
    }
    for(const b of buttons){b.x=W/2+b.x*k;b.y=H/2+b.y*k;b.w*=k;b.h*=k}
@@ -1305,8 +1420,8 @@ function mount(env,E,A){
    const caption=(str,x,y,size=14,col=cream)=>label(c,str,x,y,size,col,'left')
    for(let j=0;j<68;j++)diamond(c,-163+j*79%328,-261+j*99%526,1+j%3,'#474276')
    const title={depth:'星渊探险',isles:'隐星群岛',forge:'星砂工坊',boons:'深渊营地'}[phase]
-   caption(title,-155,-242,22)
-   A.shard(c,-14,-244,.85);caption(String(d.dust),2,-242,16,'#ffe292')
+   caption(title,-155,-242,21)
+   if(!game?.s.shop||phase!=='boons'){A.shard(c,-14,-244,.85);caption(String(d.dust),2,-242,16,'#ffe292')}
    if(phase!=='boons')button('back',phase==='depth'?'地图':'返回',124,-245,70,30,cream,false,14)
    if(phase==='depth'){
      const w=D.week(v.day),color=D.waves[w.type][3]
@@ -1333,7 +1448,7 @@ function mount(env,E,A){
      button('isles','隐星群岛  '+E.count(d.islands)+'/3',-81,174,148,45,'#8beedf',false,15)
      button('forge','合成套装  '+D.sets.filter((_,i)=>d.made&(1<<i)).length+'/5',81,174,148,45,'#ffcf7e',false,15)
      bondPages.forEach((id,i)=>button(id,['伙伴 · '+B.pets[p.pet][0],'天赋 +'+B.available(p,stats.hero,stats.training[stats.hero]),'赛季 '+B.completed(p)+'/6'][i],(i-1)*107,224,99,35,['#8df0c7','#c4b9ff','#ffadcc'][i],false,14))
-     centered('每三层挑战变异首领 · 过层掉传说装备或词条',256,12,'#bfc8f9')
+     button('collection','首领专装   '+E.count(runbook.mask)+'/3     ›',0,256,311,24,cream,false,13)
    }else if(phase==='isles'){
      const pts=[[-90,-125],[88,-105],[0,31]]
      const r=D.routes[route],open=routeOpen(route),done=d.islands&(1<<route)
@@ -1384,13 +1499,14 @@ function mount(env,E,A){
      s.choices.forEach((id,i)=>{
        const y=-61+i*83,col=['#83efd6','#a8d5ff','#ffd282'][i]
        const [name,desc]=s.offers?X.omens[s.offers[i]]:scene?scene[i+1]:D.boons[id],ok=!scene||B.can(s,i)
-       panel(c,-157,y-35,314,70,ok?col:'#918fa8',11,3,3)
-       A.rune(c,-126,y,[2,1,0][i],1)
-       caption(name+(ok?'':i?' · 能量不足':' · 生命不足'),-91,y-12,17,ink);caption(desc,-91,y+14,13,ink)
-       label(c,String(i+1),133,y-10,14,ink)
+       panel(c,-157,y-35,314,70,'#1c3042',7)
+       rect(c,-156,y-21,2,42,ok?col:'#73879a')
+       label(c,'0'+(i+1),-130,y,16,ok?col:'#73879a')
+       caption(name+(ok?'':i?' · 能量不足':' · 生命不足'),-102,y-12,17,ok?cream:'#90a3b2');caption(desc,-102,y+14,13,'#b5cedf')
        buttons.push({a:'pick'+i,x:-157,y:y-35,w:314,h:73})
      })
-     centered(s.prizeDrop?.loot?'传说掉落 · '+s.prizeDrop.loot.name:s.newPet&&s.floors===s.newPet*2?'新伙伴 '+B.pets[s.newPet][0]+' 已解锁 · 下局可同行':s.prize?'已解锁 '+s.prize:B.pets[s.pet][0]+' Lv.'+s.bond+'   亲密 +'+s.bondXP+'   ·   '+(s.eventDust?'奇遇 +'+s.eventDust+' 星砂':'星砂已入库'),171,14,'#dfd7ff')
+     centered(s.unique!=null?'专装入库 · '+R.uniques[s.unique][0]+(s.prizeDrop?.loot?'  /  '+s.prizeDrop.loot.name:''):s.prizeDrop?.loot?'传说掉落 · '+s.prizeDrop.loot.name:s.newPet&&s.floors===s.newPet*2?'新伙伴 '+B.pets[s.newPet][0]+' 已解锁 · 下局可同行':s.prize?'已解锁 '+s.prize:B.pets[s.pet][0]+' Lv.'+s.bond+'   亲密 +'+s.bondXP+'   ·   '+(s.eventDust?'奇遇 +'+s.eventDust+' 星砂':'星砂已入库'),171,14,'#dfd7ff')
+     if(s.shop)button('market','隐藏商店 · '+s.tokens+' 晶',98,-243,122,34,lime,false,14)
      button('leave','结束本局并结算',0,222,210,40,cream,false,16)
    }
    for(const b of buttons){b.x=W/2+b.x*k;b.y=H/2+b.y*k;b.w*=k;b.h*=k}
@@ -1403,7 +1519,7 @@ function mount(env,E,A){
    center(abyss?'最深 '+d.best+' 层  ·  '+D.rank(d.best):s.week?'本局伤害 '+(12-s.boss.hp)+'/12  ·  累计 '+d.crowns+' 冠':(s.island.key==='rings'?'穿环 ':s.island.key==='defeats'?'击败首领 ':'蓝门 ')+s[s.island.key]+' / '+s.island.goal,-62,16)
    center('+'+gain+' XP    +'+reward.crystals+' 星晶    +'+(abyss?s.earned:r.dust)+' 星砂',-31,16,'#81412c')
    center(s.trial==='eclipse'?s.won?'累计击败 '+m.wins+' 次 · '+(s.impacts?'下次无碰撞再多得 2 砂':'无碰撞额外 +2 砂'):s.boss.sealed?'封星 · 前两个环至少穿过一个':!s.hp?'生命耗尽 · 试试守护流派':X.stages[s.boss.phase-1][0]+' · 本阶段还差 '+(s.boss.hp-s.boss.floor)+' 血':s.mutantFailed?'未击破 '+N.mutations[s.boss.type][0]+' · '+N.mutations[s.boss.type][2]:s.prizeDrop?.loot?'获得 '+s.prizeDrop.loot.name:s.tour?s.won?'本期已通过 '+z.cleared+' / 3 站':s.boss?N.mutations[s.boss.type][2]:'按地图提示完成目标':s.prize?'赛季解锁 · '+s.prize:abyss?D.next(d.best):r.badge?'本周首胜 · 获得星鲸王冠':s.week?s.won?d.paid===7?'本周奖励已集齐 · 周一更新':'无碰撞击败星鲸可领周奖励':'每阶段先手动破甲，再开大':s.won?'前往群岛查看下一条线索':'低环滑铲 · 中环单跳 · 高环二段跳',4,14,'#64467b')
-   center(s.bond===3&&!s.awake?B.pets[s.pet][0]+' 亲密已满 · 可以免费觉醒':B.pets[s.pet][0]+' Lv.'+s.bond+'   亲密 +'+s.bondXP+'   ·   助阵 '+s.assists+' 次',23,13,'#634584')
+   center(s.unique!=null?'首领专装入库 · '+R.uniques[s.unique][0]:s.bond===3&&!s.awake?B.pets[s.pet][0]+' 亲密已满 · 可以免费觉醒':B.pets[s.pet][0]+' Lv.'+s.bond+'   亲密 +'+s.bondXP+'   ·   助阵 '+s.assists+' 次',23,13,'#634584')
    const next=s.tour&&s.won&&s.tour.index<2&&s.tour.id===p.id
    button(next?'sailNext':'play',next?'下一站 · '+N.stage(p,s.tour.index+1).name:abyss?'换路线再闯':'再战一次',0,61,286,50,lime,true,20)
    button(s.trial==='eclipse'?'throne':s.tour?'atlas':s.island?'isles':'depth',s.trial==='eclipse'?'终极首领':s.tour?'赛季地图':s.island?'隐星群岛':'星渊探险',-76,127,139,39,'#9eeaff',false,15)
@@ -1414,10 +1530,10 @@ function mount(env,E,A){
    const k=Math.min(1.18,(W-15)/354,(H-22)/548),t=env.still?0:clock
    rect(c,0,0,W,H,'#191439a8')
    c.save();c.translate(W/2,H/2);c.scale(k,k)
-   panel(c,-177,-274,354,548,cream,16,4,5)
+   panel(c,-177,-274,354,548,phase==='map'?'#0c1824':cream,16,4,5)
    button(phase==='gear'?'forge':'depth',phase==='gear'?'合成套装 ›':'星渊探险 ›',-110,-246,106,31,'#ffca7d',false,15)
-   pixel(c,'star',-53,-255,1.3);label(c,V.stars(v)+'/36',-27,-244,14,ink,'left')
-   A.gem(c,41,-245,1);label(c,String(stats.crystals),53,-244,14,ink,'left')
+   diamond(c,-42,-245,8,'#ff9b65');label(c,V.stars(v)+'/36',-27,-244,14,phase==='map'?cream:ink,'left')
+   A.gem(c,41,-245,1);label(c,String(stats.crystals),53,-244,14,phase==='map'?cream:ink,'left')
    button('home','返回',130,-246,64,30,lime,false,14)
    const due=V.quests(v.day).filter((q,i)=>V.ready(v,i)).length
    for(const [i,id] of ['map','gear','quests'].entries()){
@@ -1425,36 +1541,35 @@ function mount(env,E,A){
      button(id,txt,111*(i-1),-207,103,32,phase===id?lime:cream,false,14)
    }
    if(phase==='map'){
-     A.archipelago(c,t)
-     const points=[[-83,-99],[83,-99],[83,44],[-83,44]]
+     const points=[[-82,-107],[82,-107],[82,31],[-82,31]]
      const open=V.frontier(v)
-     for(let i=0;i<3;i++)for(let j=1;j<17;j++){
-       const f=j/17,a=points[i],b=points[i+1]
-       const x=a[0]+(b[0]-a[0])*f+(i===1?23*Math.sin(f*Math.PI):0)
-       const y=a[1]+(b[1]-a[1])*f+(i===1?0:-17*Math.sin(f*Math.PI))
-       rect(c,x-3,y-3,7,7,ink);rect(c,x-2,y-2,5,5,open>=(i+1)*3?lime:cream)
-     }
      points.forEach(([x,y],i)=>{
        const selected=Math.floor(node/3)===i,locked=open<i*3
-       A.island(c,x,y,i,t,selected,locked)
-       panel(c,x-69,y+33,138,27,selected?lime:locked?'#d4dfef':cream,8,2,2)
-       const n=v.marks.slice(i*3,i*3+3).reduce((a,b)=>a+b,0)
-       label(c,(i+1)+'  '+E.areas[i]+(locked?'  锁定':'  '+n+'/9'),x,y+47,13)
-       buttons.push({a:'island'+i,x:x-75,y:y-72,w:150,h:134})
+       const image=env.scenes?.[i],n=v.marks.slice(i*3,i*3+3).reduce((a,b)=>a+b,0)
+       rect(c,x-79,y-65,158,130,selected?'#ff794c':'#2c4256')
+       rect(c,x-77,y-63,154,126,ink)
+       if(image?.width&&image.naturalWidth!==0)c.drawImage(image,x-77,y-63,154,79)
+       if(locked)rect(c,x-77,y-63,154,79,'#0c16295a')
+       rect(c,x-77,y-63,32,21,'#071220ab')
+       label(c,'0'+(i+1),x-61,y-52,12,cream,'center',true)
+       label(c,E.areas[i],x-67,y+32,15,cream,'left')
+       label(c,locked?'锁定':n+'/9',x+66,y+32,12,selected?'#ff996e':'#b3c7d8','right')
+       const id=selected?node:i*3
+       const [a,b]=R.forecast(id,runbook.visits[id])
+       label(c,R.skies[a][0]+'  →  '+R.skies[b][0],x-67,y+51,11,'#adc7d8','left')
+       buttons.push({a:'island'+i,x:x-79,y:y-65,w:158,h:130})
      })
      const l=V.levels[node],base=l.area*3,locked=node>open
      for(let j=0;j<3;j++){
        const id=base+j,x=(j-1)*109
-       button('node'+id,V.levels[id].code+'        ',x,141,101,32,id===node?'#ffde75':id>open?'#dde3ef':cream,false,15)
-       for(let b=0;b<3;b++){
-        c.globalAlpha=v.marks[id]>b?1:.28
-        pixel(c,'star',x-4+14*b,135,.83)
-       }
-       c.globalAlpha=1
+       button('node'+id,V.levels[id].code+'    '+(id>open?'锁定':v.marks[id]+'/3'),x,125,101,32,id===node?lime:cream,false,14)
      }
-     label(c,l.name,-155,180,17,ink,'left')
-     label(c,locked?'先通关 '+V.levels[node-1].code:V.goalText(l),152,180,15,locked?'#954368':'#784129','right')
-     label(c,'通关  +1 星     无碰撞  +1 星     '+V.goalText(l,null,true)+'  +1 星',0,205,12,'#464870')
+     label(c,l.name,-155,161,17,cream,'left')
+     label(c,locked?'先通关 '+V.levels[node-1].code:V.goalText(l),152,161,14,'#ffab82','right')
+     const [a,b]=R.forecast(node,runbook.visits[node])
+     const tip=['越障 +30','短铲过门 +100','半回能越障 +75','窄环 +150']
+     label(c,'前段 '+tip[a]+'    /  后段 '+tip[b],0,186,12,'#baddf3')
+     label(c,(l.boss!=null?'无碰撞击败首领':'后段越障或穿环共 2 次并通关')+' +2 砂  ·  '+V.goalText(l,null,true)+' +1 星',0,207,12,'#abbfce')
      button('moon',V.moon(v)?(stats.hero===4?'朔月 · 上阵中':'朔月 · 可上阵'):'隐藏角色 '+V.stars(v)+'/24',-87,241,145,36,'#d8c0ff',false,14)
      button(locked?'map':'enter',locked?'尚未解锁':v.marks[node]?'重新挑战':'开始闯关',78,241,153,36,locked?'#ced6e3':lime,false,16)
    }else if(phase==='gear'){
@@ -1511,12 +1626,15 @@ function mount(env,E,A){
    center(l.code+'  '+l.name+(s.won?' · 通关':' · 再试试'),-155,22)
    for(let j=0;j<3;j++){
     c.globalAlpha=r.mark>j?1:.2
-    pixel(c,'star',(j-1)*54-20,-128,2.62)
+    const x=(j-1)*54
+    diamond(c,x,-109,17,'#ff8650')
+    diamond(c,x,-109,11,'#ffc388')
+    diamond(c,x,-109,5,'#fff6de')
    }
    c.globalAlpha=1
    center(V.goalText(l,s)+'   ·   '+s.score+' 分',-63,16)
    center('无碰撞 '+(s.impacts?'未达成':'达成')+'    '+V.goalText(l,s,true),-33,14,'#664874')
-   center('+'+gain+' XP     +'+reward.crystals+' 星晶     累计 '+V.stars(v)+' 星',-5,15)
+   center('+'+gain+' XP   +'+reward.crystals+' 星晶    天气挑战 +'+s.weatherDust+' 星砂',-5,15)
    center(s.newPet?'新伙伴 '+B.pets[s.newPet][0]+' 已解锁 · 下局可同行':s.prize?'赛季解锁 · '+s.prize:B.pets[s.pet][0]+' Lv.'+s.bond+'  亲密 +'+s.bondXP+'   ·   助阵 '+s.assists+' 次',174,12,'#634584')
    const items=r.newRelics.map(i=>V.relics[i][0])
    const found=reward.route>=0&&!r.newMoon&&!items.length
@@ -1549,12 +1667,13 @@ function mount(env,E,A){
    u=baseU*(small&&game?Math.max(.78,Math.min(1,267/game.s.speed)):1)
    ground=H-(small?(game?.s.link!=null?Math.min(H*.24,87):Math.min(H*.12,72)):H*.095)
    buttons=[];world(game?.s)
+   if(phase==='collection'||phase==='market'){collection();return}
    if(horizons.includes(phase)){observatory();return}
    if(tabs.includes(phase)){novaView();return}
    if(bondPages.includes(phase)){bondView();return}
    if(deepPages.includes(phase)){depthView();return}
    if(pages.includes(phase)){voyageView();return}
-   if(phase==='home'){if(!challenge&&mode==='d')day=E.daily();drawHome()}
+   if(phase==='home'){if(!challenge&&mode==='d')day=E.daily();drawHome();return}
    hud(game?.s)
    if(!['home','run'].includes(phase)){buttons=[];if(phase==='draft')draft(game.s);else if(phase==='book')book();else if(['crew','arena'].includes(phase))lobby();else overlay()}
    if(clock<until&&['run','end'].includes(phase)&&!game?.s.boss&&!game?.s.deep&&!['secret','dragon','chapter'].includes(game?.s.trial)&&!game?.s.active&&!(game?.s.victory&&game.s.time-game.s.victory.at<2.15)&&!(H<490&&game?.s.items.some(o=>!o.done&&['gate','sky','window','bar'].includes(o.kind)&&o.x>game.s.dist&&o.x-game.s.dist<game.s.speed*1.28))){

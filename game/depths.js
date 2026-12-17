@@ -92,7 +92,7 @@ function bank(d,s){
  if(s.banked>=s.floors)return 0
  const clean=s.impacts===s.floorHits
  const wager=(s.boon===4&&clean?2:s.boon===5&&s.stars-s.floorStars>=22?1:0)
- const prize=1+Number(clean)+Number(s.elite)*2+wager+s.rings-s.floorRings+(s.eventDust||0)+(s.omenDust||0)
+ const prize=1+Number(clean)+Number(s.elite)*2+wager+s.rings-s.floorRings+(s.eventDust||0)+(s.omenDust||0)+(s.cacheDust||0)
  s.banked=s.floors;s.lastDust=prize;s.earned+=prize
  d.dust+=prize;d.best=Math.max(d.best,s.floors);d.score=Math.max(d.score,s.score)
  return prize

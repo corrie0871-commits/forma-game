@@ -39,7 +39,7 @@ function attach(s,m,fill){
  s.resonance=s.awake&&s.item===s.pet&&s.rank>=2
  return {
   assist(){
-   if(!s.awake)return
+   if(!s.awake||s.path)return
    if(s.pet===0)s.inv=Math.max(s.inv,1.4)
    if(s.pet===1)s.petTime=(s.petTime||0)+.5
    if(s.pet===2)s.magnet+=1.5

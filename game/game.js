@@ -1,6 +1,7 @@
 // Local-only WeChat runtime. No login, cloud, relationship, ad or payment calls.
 const E=require('./engine.js'),A=require('./art.js'),mount=require('./play.js')
 const canvas=wx.createCanvas(),bay=wx.createImage()
+const cover=wx.createImage();cover.src='cover.jpg'
 const scenes=[bay]
 function loadScenes(){
  if(scenes.length>1)return
@@ -27,7 +28,7 @@ function audio(cue){
  }catch{}
 }
 const game=mount({
-  native:true,canvas,scenes,loadScenes,c:canvas.getContext('2d'),bay,ready:()=>ready,
+  native:true,cover,canvas,scenes,loadScenes,c:canvas.getContext('2d'),bay,ready:()=>ready,
   load:()=>wx.getStorageSync('forma.runner.v1'),save:s=>wx.setStorageSync('forma.runner.v1',s),
   state:({phase})=>{running=phase==='run';paint=0},event:noop,clearHash:noop,say:noop,
   vibrate:()=>{try{wx.vibrateShort({type:'light',fail:noop})}catch{}},

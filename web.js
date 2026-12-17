@@ -1,12 +1,13 @@
 'use strict'
 ;(()=>{
 const $=id=>document.getElementById(id),screen=$('screen'),bay=new Image(),main=document.querySelector('main')
+const cover=new Image();cover.src='game/cover.jpg'
 const scenes=[bay]
 function loadScenes(){
  if(scenes.length>1)return
  for(const id of ['sakura','neon','aurora']){
   const pic=new Image();scenes.push(pic)
-  pic.onerror=()=>event('image_error',{id});pic.src='game/'+id+'.jpg'
+  pic.onerror=()=>event('image_error',{id});pic.src='game/'+id+'.jpg?v=0.12.0'
  }
 }
 let audio,ready=false,first=true,pending=0,current
@@ -37,10 +38,12 @@ function state(s){
  current=s
  for(const id of ['c','d']){$(id).setAttribute('aria-pressed',String(s.mode===id));$(id).disabled=s.phase!=='home'}
  $('audio').classList.toggle('muted',!s.sound);$('audio').setAttribute('aria-label',s.sound?'关闭声音':'开启声音')
- const bonds=[['ascend','觉醒共鸣'],['throne','终极首领'],['race','幽灵竞速'],['atlas','赛季冒险'],['vault','传说装备'],['builds','流派切换'],['pets','星伴小队'],['tree','角色天赋'],['season','赛季衣橱']]
+ const bonds=[['collection','首领专装'],['ascend','觉醒共鸣'],['throne','终极首领'],['race','幽灵竞速'],['atlas','赛季冒险'],['vault','传说装备'],['builds','流派切换'],['pets','星伴小队'],['tree','角色天赋'],['season','赛季衣橱']]
  const voyage=[...bonds,['depth','星渊探险'],['forge','合成套装'],['map','世界地图'],['gear','装备收藏'],['quests','每日悬赏'],['moon','隐藏角色'],['home','返回首页']]
  const actionList={
- ascend:[...Track.B.pets.map(([name],i)=>['pair'+i,name]),['awaken','免费觉醒'],['align','伙伴与传说装备配对'],['temper','消耗星砂强化'],['abyss','深渊寻宝'],...voyage],
+ collection:[...Track.R.uniques.map(([n],i)=>['unique'+i,n+' 装备或卸下']),['depth','返回星渊'],['throne','终极首领']],
+ market:[...(s.shop||[]).map((id,i)=>['buy'+i,Track.R.treasures[id].join(' ')]),['returnCamp','回营地']],
+ ascend:[...(s.canBranch?[['pathway0','第一进化分支'],['pathway1','第二进化分支']]:[]),...Track.B.pets.map(([name],i)=>['pair'+i,name]),['awaken','免费觉醒'],['align','伙伴与传说装备配对'],['temper','消耗星砂强化'],['abyss','深渊寻宝'],...voyage],
  throne:[['eclipse','挑战蚀日凰'],...voyage],
  race:[['ghost','幽灵竞速开跑'],...voyage],
  atlas:[...[0,1,2].map(i=>['stop'+i,'第 '+(i+1)+' 站']),s.stop<=s.unlockedStops?['sail','出发']:['frontier','定位当前关'],...voyage],
@@ -52,7 +55,7 @@ function state(s){
  depth:[['weekly','挑战星鲸'],['abyss','无尽深渊'],['isles','隐星群岛'],...voyage],
  forge:[...Track.D.sets.map((r,i)=>['recipe'+i,r[0]]),['make','合成或切换套装'],['shine','20 星砂解锁星冠拖尾'],...voyage],
  isles:[...Track.D.routes.map((r,i)=>['path'+i,r.name]),...(s.canIsland?[['rift','挑战秘岛']]:[]),...voyage],
- boons:[...(s.phase==='boons'?s.choices:[]).map((id,i)=>['pick'+i,(s.offers?Track.X.omens[s.offers[i]].slice(0,2):Track.B.encounters[s.encounter]?.[i+1]||Track.D.boons[id]).join(' ')]),['leave','结束本局并结算']],
+ boons:[...(s.shop?[['market','隐藏商店']]:[]),...(s.phase==='boons'?s.choices:[]).map((id,i)=>['pick'+i,(s.offers?Track.X.omens[s.offers[i]].slice(0,2):Track.B.encounters[s.encounter]?.[i+1]||Track.D.boons[id]).join(' ')]),['leave','结束本局并结算']],
  map:[...voyage,...Track.V.levels.map((l,i)=>['node'+i,l.code+' '+l.name]),...(s.node<=s.unlocked?[['enter','开始闯关']]:[])],
  gear:[...voyage,...Track.V.relics.map((r,i)=>['item'+i,r[0]]),['wear','装备或卸下']],
  quests:[...voyage,...s.tasks.flatMap(([title,kind],i)=>kind?[[kind+i,(kind==='claim'?'领取奖励 · ':'去完成 · ')+title]]:[])],
@@ -92,7 +95,7 @@ function share(r,report){
  $('save').onclick=()=>event('card_save')
  $('sharebox').showModal()
 }
-const game=mount({c:screen.getContext('2d',{alpha:false}),bay,scenes,loadScenes,ready:()=>ready,hash:location.hash,state,event,share,
+const game=mount({cover,c:screen.getContext('2d',{alpha:false}),bay,scenes,loadScenes,ready:()=>ready,hash:location.hash,state,event,share,
  still:matchMedia('(prefers-reduced-motion: reduce)').matches,
  load:()=>JSON.parse(localStorage.getItem('forma.runner.v1')),save:s=>localStorage.setItem('forma.runner.v1',JSON.stringify(s)),
  clearHash:()=>{if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch{}},
@@ -103,11 +106,11 @@ new ResizeObserver(resize).observe(screen)
 function loop(now){
  if(!document.hidden&&(current.phase==='run'||now-pending>=32)){
    game.frame(now);pending=now
-   if(ready&&first){event('first_paint',{ms:Math.round(performance.now())});first=false}
+   if(cover.naturalWidth&&first){event('first_paint',{ms:Math.round(performance.now())});first=false}
  }
  requestAnimationFrame(loop)
 }
-bay.onload=()=>{ready=true;resize();setTimeout(loadScenes,250)};bay.onerror=()=>event('image_error');bay.src='game/bay.jpg'
+bay.onload=()=>{ready=true;resize();setTimeout(loadScenes,250)};bay.onerror=()=>event('image_error');bay.src='game/bay.jpg?v=0.12.0'
 for(const id of ['audio','help','c','d'])$(id).onclick=()=>{game.action(id);screen.focus({preventScroll:true})}
 $('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else if(main.requestFullscreen)await main.requestFullscreen();else main.classList.toggle('full')}
