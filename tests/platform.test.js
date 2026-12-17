@@ -93,3 +93,13 @@ test('guest portrait touches open the handbook, run the valley, slide, and retur
  advance(600);assert.equal(g.inspect().phase,'end');assert.equal(g.inspect().run.slides,1)
  tap(268,565,'book');assert.equal(g.inspect().phase,'book');assert.equal(save(),undefined)
 })
+test('locked heroes and malformed profiles cannot skip costs or reset valid older items',()=>{
+ const {g,save}=build({v:1,kit:5,medals:15,training:[-2,'300',0,null],crystals:-100,hero:3,best:919})
+ const stats=g.inspect().stats
+ assert.equal(stats.hero,0);assert.equal(stats.best,919);assert.equal(stats.kit,5);assert.equal(stats.crystals,0)
+ assert.deepEqual(stats.training,[0,0,0,0])
+ g.action('crew');g.action('hero3');assert.equal(save(),undefined)
+ const owned=build({...stats,crystals:40})
+ owned.g.action('crew');owned.g.action('hero2');assert.equal(owned.save().hero,2)
+ assert.equal(build(owned.save()).g.inspect().stats.hero,2);assert.equal(owned.save().crystals,40)
+})

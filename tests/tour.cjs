@@ -27,12 +27,12 @@ const url=process.argv[2]||'http://127.0.0.1:4176/forma-game/'
       while(!g.s.over&&g.s.elapsed<sec-.001){pilot(controls);g.advance(1/30);tick()}
     }
   })
-  for(const [tag,t] of [['bay',7.42],['sakura',11.57],['neon',25.24],['aurora',41.62],['final',57.62],['end',60]]){
+  for(const [tag,t] of [['bay',7.42],['sakura',11.57],['fox',17.16],['neon',25.24],['aurora',41.62],['owl',52.96],['final',57.62],['end',60]]){
     await p.evaluate(t=>until(t),t);await shot(tag)
   }
   const results=await p.evaluate(()=>formaTrace().filter(e=>e.name==='run_end'))
   console.log(id,results,errors)
-  assert.equal(results[0]?.perfect,1);assert.equal(results[0]?.result,'finish')
+  assert.equal(results[0]?.defeats,2);assert.equal(results[0]?.perfect,1);assert.equal(results[0]?.result,'finish')
   await p.reload();await p.evaluate(()=>{tick();key('KeyB');tick()});await p.waitForLoadState('networkidle');await p.evaluate(()=>tick())
   const b=await p.locator('canvas').boundingBox(),k=Math.min(1.13,(b.width-22)/354,(b.height-22)/506)
   const tap=async(x,y)=>{

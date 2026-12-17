@@ -1,11 +1,16 @@
 // Input: a JSON array from window.formaTrace(). Only summarize the local test session.
 const fs=require('node:fs')
 function summarize(events){
- const formal=events.filter(e=>!(e.practice>=0))
+ const runs=events.filter(e=>!(e.practice>=0)),formal=runs.filter(e=>!e.trial)
+ const challenges=runs.filter(e=>e.trial&&e.name==='run_end')
  const rows=k=>formal.filter(e=>e.name===k)
  const avg=(k,field)=>{const a=rows(k).map(e=>e[field]).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
  const starts=rows('run_start'),ends=rows('run_end')
- return {practiceStarts:events.filter(e=>e.name==='run_start'&&e.practice>=0).length,
+ return {trialEnds:challenges.length,trialWins:challenges.filter(e=>e.result==='finish').length,
+   bossEntries:runs.filter(e=>e.name==='boss_start').length,bossDefeats:runs.filter(e=>e.name==='boss_defeat').length,
+   heroUnlocks:runs.filter(e=>e.name==='hero_unlock').flatMap(e=>e.names).length,
+   heroSelections:rows('hero_select').length,skillUps:runs.filter(e=>e.name==='skill_up').length,
+   practiceStarts:events.filter(e=>e.name==='run_start'&&e.practice>=0).length,
    stageEntries:[1,2,3].map(area=>rows('stage').filter(e=>e.area===area&&e.lap===1).length),
    perfectRuns:ends.filter(e=>e.perfect>0).length,crests:rows('crest').length,
    skillClears:rows('skill_clear').length,slideInputs:rows('slide').length,equips:rows('equip').length,
