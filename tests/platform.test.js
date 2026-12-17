@@ -131,3 +131,16 @@ test('tourist viewport accepts touch controls for a full abyss floor, intermissi
  assert.equal(g.inspect().phase,'end');assert.equal(save().depth.dust,2)
  assert.equal(build(save()).g.inspect().stats.depth.best,1)
 })
+test('tourist layout supports pet selection, talent refunds, seasonal equipment and saved state',()=>{
+ const {g,save}=build({v:1,depth:{best:4},training:[300],bonds:{wardrobe:[2,0,0,0]}},true)
+ g.resize(390,844,2)
+ let t=100
+ const tap=(a,x,y)=>{g.frame(t+=33);assert.equal(g.hit(x,y),a);g.action(a)}
+ tap('depth',195,553);tap('pets',82,659)
+ tap('pet2',308,310);tap('partner',195,668)
+ tap('tree',195,218);tap('learn21',308,382);tap('learn22',308,460)
+ tap('refund',103,668);tap('learn01',82,382)
+ tap('season',308,218);tap('style0',70,609)
+ const p=build(save(),true).g.inspect().stats.bonds
+ assert.equal(p.wear,0);assert.equal(p.pet,2);assert.deepEqual(p.trees[0],[1,0,0])
+})

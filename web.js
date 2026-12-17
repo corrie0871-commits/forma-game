@@ -37,17 +37,21 @@ function state(s){
  current=s
  for(const id of ['c','d']){$(id).setAttribute('aria-pressed',String(s.mode===id));$(id).disabled=s.phase!=='home'}
  $('audio').classList.toggle('muted',!s.sound);$('audio').setAttribute('aria-label',s.sound?'关闭声音':'开启声音')
- const voyage=[['depth','星渊探险'],['forge','合成套装'],['map','世界地图'],['gear','装备收藏'],['quests','每日悬赏'],['moon','隐藏角色'],['home','返回首页']]
+ const bonds=[['pets','星伴小队'],['tree','角色天赋'],['season','赛季衣橱']]
+ const voyage=[...bonds,['depth','星渊探险'],['forge','合成套装'],['map','世界地图'],['gear','装备收藏'],['quests','每日悬赏'],['moon','隐藏角色'],['home','返回首页']]
  const actionList={
+ pets:[...Track.B.pets.map((r,i)=>['pet'+i,r[0]]),['partner','选择伙伴'],...voyage],
+ tree:[...Track.B.trees.flatMap(([name,...nodes],i)=>nodes.map(([title,desc],j)=>['learn'+i+(j+1),name+' '+title+' '+desc.replace('|',' ')])),['refund','免费重置'],...voyage],
+ season:[...Track.B.themes.flatMap(([name],i)=>s.wardrobe[i]?[['style'+i,'穿戴或卸下'+name]]:[]),...voyage],
  depth:[['weekly','挑战星鲸'],['abyss','无尽深渊'],['isles','隐星群岛'],...voyage],
  forge:[...Track.D.sets.map((r,i)=>['recipe'+i,r[0]]),['make','合成或切换套装'],['shine','20 星砂解锁星冠拖尾'],...voyage],
  isles:[...Track.D.routes.map((r,i)=>['path'+i,r.name]),...(s.canIsland?[['rift','挑战秘岛']]:[]),...voyage],
- boons:[...(s.phase==='boons'?s.choices:[]).map((id,i)=>['pick'+i,Track.D.boons[id].join(' ')]),['leave','结束本局并结算']],
+ boons:[...(s.phase==='boons'?s.choices:[]).map((id,i)=>['pick'+i,(Track.B.encounters[s.encounter]?.[i+1]||Track.D.boons[id]).join(' ')]),['leave','结束本局并结算']],
  map:[...voyage,...Track.V.levels.map((l,i)=>['node'+i,l.code+' '+l.name]),...(s.node<=s.unlocked?[['enter','开始闯关']]:[])],
  gear:[...voyage,...Track.V.relics.map((r,i)=>['item'+i,r[0]]),['wear','装备或卸下']],
  quests:[...voyage,...s.tasks.flatMap(([title,kind],i)=>kind?[[kind+i,(kind==='claim'?'领取奖励 · ':'去完成 · ')+title]]:[])],
  moon:[...voyage,...(s.moon?[['hero4','朔月上阵']]:[])],
- home:[['play','开始游戏'],['depth','星渊探险'],['map','冒险地图'],['dragon','龙王远征'],['book','旅程手册'],['crew','角色小队'],['arena','挑战馆']],
+ home:[['play','开始游戏'],...bonds,['depth','星渊探险'],['map','冒险地图'],['dragon','龙王远征'],['book','旅程手册'],['crew','角色小队'],['arena','挑战馆']],
  crew:[['back','返回首页'],['moon','隐藏角色'],...Track.heroes.slice(0,4).flatMap((h,i)=>[['hero'+i,'选择'+h.name],['try'+i,'试招'+h.name]])],
  draft:[...(s.phase==='draft'?s.choices:[]).map((id,i)=>['pick'+i,(i+1)+' '+Track.perks[id].join(' ')]),['home','退出远征']],
  arena:[['dragon','龙王远征'],['back','返回首页'],['rings','星环试炼'],['duel','双王连战'],...(s.secret?[['secret','星蚀秘境']]:[])],book:[['book','返回首页'],...Track.areas.map((v,i)=>['practice'+i,'试跑'+v]),...Track.kits.map((v,i)=>['kit'+i,'装扮'+v])],run:[['pause','暂停'],['slide','滑铲'],...(s.skills?[['cast','放大招']]:[])],help:[['help','知道了']],pause:[['play','继续跑'],['home','返回首页']],end:[['play',s.trial==='dragon'?'再来一局 · 换牌':'原路再战'],...(s.trial==='dragon'?[['book','远征装扮']]:[]),['home','返回首页'],...(s.practice?[['book','旅程手册']]:[['crew','角色小队']]),...(s.trial?[s.bounty?['quests','每日悬赏']:['arena','挑战馆']]:s.practice?[]:[...(s.mode==='c'&&!s.challenge?[['shuffle','换赛道']]:[]),['share','挑战好友']])]}
@@ -108,7 +112,7 @@ addEventListener('keydown',e=>{
  if($('sharebox').open||e.metaKey||e.ctrlKey||e.altKey)return
  if(e.target.tagName==='BUTTON'&&['Space','Enter'].includes(e.code))return
  if(e.code==='Escape'&&main.classList.contains('full')){main.classList.remove('full');return}
- const a={Space:'play',ArrowUp:'play',Enter:'play',ArrowDown:'slide',KeyS:'slide',KeyF:'cast',KeyR:'dragon',KeyA:'map',KeyX:'depth',Digit1:'pick0',Digit2:'pick1',Digit3:'pick2',KeyB:'book',KeyH:'crew',KeyT:'arena',KeyP:'pause',Escape:'pause',KeyM:'audio'}[e.code]
+ const a={Space:'play',ArrowUp:'play',Enter:'play',ArrowDown:'slide',KeyS:'slide',KeyF:'cast',KeyR:'dragon',KeyA:'map',KeyX:'depth',KeyJ:'pets',Digit1:'pick0',Digit2:'pick1',Digit3:'pick2',KeyB:'book',KeyH:'crew',KeyT:'arena',KeyP:'pause',Escape:'pause',KeyM:'audio'}[e.code]
  if(a){e.preventDefault();if(!e.repeat)game.action(a)}
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden)game.pause()})

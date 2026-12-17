@@ -1,5 +1,6 @@
 // All coordinates are logical track units. Fixed-step simulation is independent of screen width.
 ;(function (root) {
+  const B=typeof module!=='undefined'?require('./bonds.js'):root.Bonds
   const D=typeof module!=='undefined'?require('./depths.js'):root.Depths
   const V=typeof module!=='undefined'?require('./voyage.js'):root.Voyage
   function daily(ms=Date.now()){return new Date(ms+28800000).toISOString().slice(0,10).replace(/-/g,'')}
@@ -93,7 +94,7 @@
     }
     if(s.won)stats.wins|=id
     if(s.trial)stats.records[s.trial]=Math.max(stats.records[s.trial]||0,s.score)
-    return {xp,crystals,newHeroes,first,outfit,voyage,deep,promoted:rank(stats.training[s.hero])>oldRank}
+    return {bonds:B.settle(stats.bonds,s,day),xp,crystals,newHeroes,first,outfit,voyage,deep,promoted:rank(stats.training[s.hero])>oldRank}
   }
   function zone(t){const n=t%60;return n<10?0:n<24?1:n<40?2:3}
   function distance(t){
@@ -133,12 +134,17 @@
     if(mission)s.stage=mission.area
     const baseDuration=s.duration
     if(abyss)Object.assign(s,{floors:0,banked:0,earned:0,boon:-1,lastDust:0})
+    const companion=opts.bonds&&(deep||mission)?B.attach(s,opts.bonds,wears,emit,n=>fill(n,true)):null
     const dragon=trial==='dragon',armored=weekly||dragon||mission?.boss===2,drafts=dragon?deck(seed):[]
     Object.assign(s,{picks:[],choices:dragon?drafts[0]:null,...combo([]),song:0,wardClears:0})
     const has=id=>dragon&&s.picks.includes(id)
     function pick(index){
       if(!s.choices||!Number.isInteger(index)||index<0||index>2)return false
       if(abyss){
+        if(s.encounter!=null){
+          if(!B.choose(s,index))return false
+          nextFloor();emit('pact',s.pact);return true
+        }
         const id=s.choices[index];s.boon=id;s.choices=null
         if(id===0&&s.hp<3)s.hp++
         else if(id<=1)s.shield=1
@@ -355,16 +361,17 @@
       s.boss={id,hp:max,max,hit:-1,phase:1,damage:0}
       emit('boss',id)
     }
-    function fill(n){
-      if(!skills||s.energy===100||(s.active>0&&trial!=='secret'))return
+    function fill(n,partner=false){
+      if(!skills||s.energy===100||(!partner&&s.active>0&&trial!=='secret'))return
       s.energy=Math.min(100,s.energy+n)
       if(s.energy===100)emit('ready',hero)
     }
     function cast(){
       if(s.choices||!skills||s.over||(dragon&&s.victory)||s.active>0||s.energy!==100)return false
-      if(deep||mission){s.duration=baseDuration+Number(s.boon===2)+s.extraTime;s.extraTime=0}
+      if(deep||mission){s.duration=baseDuration+Number(s.boon===2)+s.extraTime+(s.petTime||0);s.extraTime=0;s.petTime=0}
       if(suit===4){s.magnet=Math.max(s.magnet,3);emit('set',suit)}
       s.energy=s.evolved&&hero===0?35:0;s.active=s.duration;s.casts++;s.song=0
+      companion?.cast()
       if(has(7))s.bonus+=200
       if(hero===1||hero===4&&s.evolved)s.magnet=Math.max(s.magnet,s.duration)
       if(hero===2){s.hp=Math.min(3,s.hp+tier);s.inv=Math.max(s.inv,s.duration)}
@@ -387,6 +394,7 @@
       if((mission||deep)&&hero===4&&s.active>0)s.bonus+=100
       if(skills&&hero===0&&s.lapClears===rate){s.shield=1;ability()}
       if(skills&&hero===2&&o.kind==='bar'&&s.slides%rate===0&&s.hp<3){s.hp++;ability()}
+      companion?.clear(o)
       charge();emit('clear',o)
       const b=s.boss
       if(!b||b.hp<=0||o.attack!==b.id)return
@@ -455,7 +463,7 @@
         const dx=o.x-s.dist
         if(o.kind==='ring'){
           if(Math.abs(dx)<24&&(o.band==='L'?s.slide>0&&s.y<4:o.band==='H'?s.y>=134:s.y>=58&&s.y<=115)){
-            o.done=true;s.rings++;s.bonus+=100;emit('ring',o)
+            o.done=true;s.rings++;companion?.ring();s.bonus+=100;emit('ring',o)
           }else if(dx< -24){o.done=true;emit('ring_miss',o)}
         }else if(o.kind==='crest'){
           if(Math.abs(dx)<26&&s.y+55>=o.y){
@@ -472,7 +480,7 @@
             o.done=true
             if(o.kind==='shield'){s.shield=1;emit('shield',o)}
             else {
-              s.stars++;s.combo++;fill(has(6)?5:2)
+              s.stars++;s.combo++;companion?.star();fill(has(6)?5:2)
               if(hero===1&&s.evolved&&s.active>0&&++s.song%5===0&&s.boss?.hp)strike(s.boss,1)
               if(skills&&hero===1&&s.stars%rate===0){s.magnet=Math.max(2,s.magnet);ability()}
               s.max=Math.max(s.max,s.combo)
@@ -482,7 +490,7 @@
               const value=(flare?180:0)+(wears(4)?points*1.3:points)+(has(4)&&s.combo%5===0?100:0)
               s.bonus+=value;emit('star',{...o,points:value})
             }
-          }else if(dx< -24&&!o.missed){s.combo=0;o.missed=true}
+          }else if(dx< -24&&!o.missed){if(companion)companion.miss();else s.combo=0;o.missed=true}
         }else if(s.active>0&&!s.boss?.armor&&(hero===0||hero===3||hero===2&&s.evolved)&&dx<(hero===3?106:29)){
           o.done=true;o.blown=true;emit('shatter',o);clear(o)
         }else if(Math.abs(dx)<(o.kind==='cone'?15:22)&&
@@ -490,11 +498,11 @@
            o.kind==='window'?s.y<48||s.y>116:
            s.y<(o.kind==='gate'?112:31))){
           o.done=true
-          s.impacts++;s.chain=0
+          s.impacts++;s.chain=0;s.petChain=0
           if(s.inv<=0){
             s.inv=1.1;if(has(10))s.energy=Math.min(100,s.energy+60)
-            if(s.shield){s.shield=0;emit('block')}
-            else{s.hp--;s.combo=0;s.lastHit=o.kind;emit('hurt',o.kind)}
+            if(s.shield){s.shield=0;companion?.block();emit('block')}
+            else{s.hp--;s.combo=0;s.lastHit=o.kind;emit('hurt',o.kind);companion?.hurt()}
           }
         }else if(dx< -23){o.done=true;clear(o)}
       }
@@ -503,6 +511,7 @@
       if(abyss&&s.hp&&s.elapsed+1e-7>=s.until){
         s.floors++
         s.choices=[0,2,4].map(id=>id+Number(rand()<.5))
+        if(companion)B.checkpoint(s)
         emit('floor',s.floors);return
       }
       const celebrated=(dragon||weekly)&&s.victory&&s.time-s.victory.at>=2.05
@@ -520,7 +529,7 @@
   }
   const cues=Object.fromEntries(moves.map((m,i)=>['ult'+i,m.notes]))
   cues.victory=[523,659,784,1046,784,1046,1318,1568]
-  const api={D,V,combo,deck,schools,tints,perks,evolutions,cues,distance,heroes,moves,bosses,trials,ranks,rank,awards,daily,parseLink,create,length,marks,areas,medals,kits,locks,xpLevels,level,count,owns,xpFor,titles,zone}
+  const api={B,D,V,combo,deck,schools,tints,perks,evolutions,cues,distance,heroes,moves,bosses,trials,ranks,rank,awards,daily,parseLink,create,length,marks,areas,medals,kits,locks,xpLevels,level,count,owns,xpFor,titles,zone}
   if(typeof module!=='undefined')module.exports=api
   else root.Track=api
 })(typeof window==='undefined'?{}:window)

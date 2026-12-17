@@ -864,6 +864,73 @@ function atoll(c,x,y,i,t,locked=false){
  }else diamond(c,0,-11,7,cream)
  c.restore()
 }
-const art={whale,deepSky,atoll,shard,archipelago,island,relic,dragon,shrine,rune,eclipse,portal,crown,power,fireworks,gem,mask,crest,fabrics,badges,rect,panel,label,diamond,pixel,runner,title,track,item,ink,cream,lime,sun,coral}
+// Small silhouettes stay readable on the track. Wings and tails move independently.
+sprites.bun=[
+ '....kkk...kkk....','...kwwwk.kwwwk...','...kwppk.kppwk...','...kwppk.kppwk...',
+ '...kbwwkkkwwbk...','..kkbwwwwwwwbkk..','.kbwwwwwwwwwwwbk.','.kwwwwwwwwwwwwwk.',
+ '.kwwwkkwwwkkwwwk.','.kwwwkkwwwkkwwwk.','.kbppwwwkwwwppbk.','..kbwwwwwwwwwbk..',
+ '...kkbbbbbbbkk...','....kyyyyyyyk....','....kbwkYkwbk....','.....kk...kk.....']
+sprites.fox=[
+ '..kk.........kk..','..kykk.....kkyk..','..kroykkkkkyork..','..kroyyyyyyyork..',
+ '..koyyyywyyyyok..','.koyyyywwwyyyyok.','.kyyyyyywyyyyyyk.','koyyykkyyykkyyyok',
+ 'kwwyykkyyykkyywwk','.kwwwyywkwwwwwwk.','..kwwwwwwwwwwwk..','...kkooyyyyokk...',
+ '....kbbyYybbk....','....kokwwwkok....','.....kk...kk.....']
+sprites.ray=[
+ '..........kkk..........','.........kbbbk.........','.......kkbwwbbkk.......',
+ 'k.....kbbbwwbbbbk.....k','kk..kkbbybwwbybbbkk..kk','kbkkbbbbbbwwbbbbbbbkkbk',
+ 'kbbbccbbwwwwwwwbbccbbbk','.kbbcbwwkkwwwkkwwbcbbk.','..kbbbwwkkwwwkkwwbbbk..',
+ '...kcbwppwwwkwppwbck...','....kkcwwwwwwwwwckk....','......kkccccccckk......',
+ '........kkkbkkk........','...........kbk.........','............kkk........']
+const companionColors=[
+ {...palette,b:'#64d9c3',p:'#ff9eb9',Y:'#ff9735'},
+ {...palette,b:'#52d5ec',y:'#ffb442',o:'#f47734',r:'#bb4141',Y:cream},
+ {...palette,b:'#78d9ff',p:'#ff9cbd',c:'#7971e8',y:'#fff192'}
+]
+function pet(c,x,y,z,i,l,t,flash=0){
+ const wave=Math.sin(6*t+i),pal=companionColors[i],col=[pal.b,pal.y,pal.b][i]
+ c.save();c.translate(x,y+wave*z);c.scale(z,z)
+ if(flash>0){
+  c.globalAlpha=Math.min(1,flash*2)
+  for(let j=0;j<8;j++){
+   const a=j*Math.PI/4+t,r=11+8*(1-flash)
+   diamond(c,r*Math.cos(a),r*Math.sin(a),1.6,j%2?col:cream)
+  }
+  c.globalAlpha=1
+ }
+ if(i===0)for(const dir of [-1,1]){
+  c.save();c.scale(dir,1);c.translate(6,3);c.rotate(.3*wave)
+  rect(c,0,-2,5,4,ink);rect(c,4,-4,3,4,ink);rect(c,0,-1,5,2,cream);rect(c,4,-3,2,3,cream);c.restore()
+ }
+ if(i===1){
+  c.save();c.translate(-5,5);c.rotate(.18*wave)
+  for(const [a,b,w,h,color] of [[-6,-4,7,5,ink],[-9,-8,6,7,ink],[-10,-10,4,5,ink],[-8,-7,4,5,pal.y],[-5,-3,6,3,pal.o],[-9,-9,2,4,cream]])rect(c,a,b,w,h,color)
+  c.restore()
+ }
+ pixel(c,['bun','fox','ray'][i],i===2?-11.5:-8.5,-8,1,pal)
+ if(l>=2)diamond(c,0,-2.8,1.7,'#ffe15c')
+ if(l===3){
+  rect(c,-4,-11,8,1,'#ffad40');rect(c,-3,-12,6,1,'#fffec5');diamond(c,0,-12,1.8,'#ffe374')
+ }
+ c.restore()
+}
+function regalia(c,x,y,z,color,n,t){
+ c.save();c.translate(x,y);c.scale(z,z)
+ for(let j=0;j<10;j++){
+  const f=(j/10+t*.77)%1
+  diamond(c,-8-f*55,Math.sin(t*4+j*2.5)*(5+f*11),4-2*f,j%3?color:cream)
+ }
+ if(n>=2){
+  for(let j=0;j<3;j++){
+   c.save();c.translate(-7,1);c.rotate(.86-.38*j+.13*Math.sin(t*7));const w=27-4*j
+   rect(c,-w,-4,w,7,ink);rect(c,-w-3,-5,7,6,ink);rect(c,-w-1,-3,w+1,4,color);rect(c,-w,-3,w-3,1.7,cream);c.restore()
+  }
+ }
+ if(n===3)for(let j=0;j<15;j++){
+  const a=t*2+j*Math.PI*2/15
+  diamond(c,15*Math.cos(a),-36+4*Math.sin(a),j%5?2:4,j%5?color:sun)
+ }
+ c.restore()
+}
+const art={pet,regalia,whale,deepSky,atoll,shard,archipelago,island,relic,dragon,shrine,rune,eclipse,portal,crown,power,fireworks,gem,mask,crest,fabrics,badges,rect,panel,label,diamond,pixel,runner,title,track,item,ink,cream,lime,sun,coral}
 if(typeof module!=='undefined')module.exports=art;else root.Art=art
 })(typeof window==='undefined'?{}:window)
