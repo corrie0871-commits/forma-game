@@ -1,5 +1,15 @@
 # 玩法与平台研究
 
+## 第四轮 · 2026-12-17
+
+| 公开资料 | 设计推断与本轮决策 | 待验证问题 |
+| --- | --- | --- |
+| [Poki 的 Run 3](https://poki.com/en/g/run-3)介绍探索与无尽模式、解锁角色和移动差异。 | 主赛之外保留短目标。三名可解锁队友各有不同的触发条件，仍然只需跳跃和滑铲。 | 玩家会为不同赛道换人吗？ |
+| [Steam 上的 Rhythm Quest](https://store.steampowered.com/app/1635640/Rhythm_Quest/)展示随节奏跳跃、攻击与飞行。 | 保留清晰的出招间隔，把闪避同时作为反击输入。半血后给反击更高分值。 | 玩家能否从血量和反击光效理解胜负？ |
+| [Halfbrick 的 Jetpack Joyride 2](https://www.halfbrick.com/games/jetpack-joyride-2)介绍装备和敌人变化。[周年活动](https://www.halfbrick.com/blog/jetpack-joyride-2-turns-four-claim-anniversary-rewards-this-september)使用头像和游戏内货币。[CookieRun 的商店更新](https://apps.apple.com/bb/app/cookierun-ovenbreak/id963067330)持续加入角色、服饰和主题活动。 | 采用永久首胜与透明累计门槛。让一次星环首胜足够换第一名队友。 | 首胜之后是否愿意换人再战，后续目标是否太远？ |
+
+资料只支持上列机制和活动，不证明本作留存或收入。没有取得同口径的转化、开发成本和负评样本。角色、战斗图案、像素绘制和参数均为本作设计。参考[抖音小游戏自审标准](https://developer.open-douyin.com/docs/resource/zh-CN/mini-game/operation1/norms/standards)记录后续平台检查。微信官方入口本轮未能在线重新读取，复查了前次留存的[触摸](https://developers.weixin.qq.com/minigame/dev/api/device/touch-event/wx.onTouchStart.html)与[本地存档](https://developers.weixin.qq.com/minigame/dev/api/storage/wx.setStorageSync.html)文档及游客工具表现。未引入新的账号权限或平台接口。
+
 ## 第三轮 · 2026-12-17
 
 | 可查证的机制或报道 | 设计判断与本轮实现 | 需要真人验证的问题 |
