@@ -7,6 +7,11 @@ function summarize(events){
  const avg=(k,field)=>{const a=rows(k).map(e=>e[field]).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
  const starts=rows('run_start'),ends=rows('run_end')
  return {trialEnds:challenges.length,trialWins:challenges.filter(e=>e.result==='finish').length,
+   castsByHero:[0,1,2,3].map(id=>runs.filter(e=>e.name==='ultimate'&&e.hero===id).length),
+   heroTrials:events.filter(e=>e.name==='run_start'&&e.tryHero).length,
+   portalsLit:runs.filter(e=>e.name==='portal'&&e.lit).length,
+   secretStarts:runs.filter(e=>e.name==='run_start'&&e.trial==='secret').length,
+   secretWins:challenges.filter(e=>e.trial==='secret'&&e.result==='finish').length,
    bossEntries:runs.filter(e=>e.name==='boss_start').length,bossDefeats:runs.filter(e=>e.name==='boss_defeat').length,
    heroUnlocks:runs.filter(e=>e.name==='hero_unlock').flatMap(e=>e.names).length,
    heroSelections:rows('hero_select').length,skillUps:runs.filter(e=>e.name==='skill_up').length,

@@ -22,7 +22,7 @@ function synth(name,n){
  try{
   if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)()
   if(audio.state==='suspended')audio.resume()
-  const melody={rush:[659,830,988,1318],sky:[880,1175],start:[392,523,659,784],star:[523,587,659,784,988,1046,1174,1318],hurt:[196,131],jump:[262,392],shield:[587,784,1174],finish:[523,659,784,1046],end:[494,392,330]}
+  const melody={...Track.cues,rush:[659,830,988,1318],sky:[880,1175],start:[392,523,659,784],star:[523,587,659,784,988,1046,1174,1318],hurt:[196,131],jump:[262,392],shield:[587,784,1174],finish:[523,659,784,1046],end:[494,392,330]}
   const notes=name==='star'?[melody.star[(n-1)%8]]:melody[name]
   notes.forEach((f,i)=>{
    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.075
@@ -38,8 +38,8 @@ function state(s){
  for(const id of ['c','d']){$(id).setAttribute('aria-pressed',String(s.mode===id));$(id).disabled=s.phase!=='home'}
  $('audio').classList.toggle('muted',!s.sound);$('audio').setAttribute('aria-label',s.sound?'关闭声音':'开启声音')
  const actionList={home:[['play','开始游戏'],['book','旅程手册'],['crew','角色小队'],['arena','挑战馆']],
- crew:[['back','返回首页'],...Track.heroes.map((h,i)=>['hero'+i,'选择'+h.name])],
- arena:[['back','返回首页'],['rings','星环试炼'],['duel','双王连战']],book:[['book','返回首页'],...Track.areas.map((v,i)=>['practice'+i,'试跑'+v]),...Track.kits.map((v,i)=>['kit'+i,'装扮'+v])],run:[['pause','暂停'],['slide','滑铲']],help:[['help','知道了']],pause:[['play','继续跑'],['home','返回首页']],end:[['play','原路再战'],['home','返回首页'],...(s.practice?[['book','旅程手册']]:[['crew','角色小队']]),...(s.trial?[['arena','挑战馆']]:s.practice?[]:[...(s.mode==='c'&&!s.challenge?[['shuffle','换赛道']]:[]),['share','挑战好友']])]}
+ crew:[['back','返回首页'],...Track.heroes.flatMap((h,i)=>[['hero'+i,'选择'+h.name],['try'+i,'试招'+h.name]])],
+ arena:[['back','返回首页'],['rings','星环试炼'],['duel','双王连战'],...(s.secret?[['secret','星蚀秘境']]:[])],book:[['book','返回首页'],...Track.areas.map((v,i)=>['practice'+i,'试跑'+v]),...Track.kits.map((v,i)=>['kit'+i,'装扮'+v])],run:[['pause','暂停'],['slide','滑铲'],...(s.skills?[['cast','放大招']]:[])],help:[['help','知道了']],pause:[['play','继续跑'],['home','返回首页']],end:[['play','原路再战'],['home','返回首页'],...(s.practice?[['book','旅程手册']]:[['crew','角色小队']]),...(s.trial?[['arena','挑战馆']]:s.practice?[]:[...(s.mode==='c'&&!s.challenge?[['shuffle','换赛道']]:[]),['share','挑战好友']])]}
  $('alternate').replaceChildren(...actionList[s.phase].map(([a,t])=>{
   const el=document.createElement('button');el.textContent=t;el.onclick=()=>game.action(a);return el
  }))
@@ -95,7 +95,7 @@ addEventListener('keydown',e=>{
  if($('sharebox').open||e.metaKey||e.ctrlKey||e.altKey)return
  if(e.target.tagName==='BUTTON'&&['Space','Enter'].includes(e.code))return
  if(e.code==='Escape'&&main.classList.contains('full')){main.classList.remove('full');return}
- const a={Space:'play',ArrowUp:'play',Enter:'play',ArrowDown:'slide',KeyS:'slide',KeyB:'book',KeyH:'crew',KeyT:'arena',KeyP:'pause',Escape:'pause',KeyM:'audio'}[e.code]
+ const a={Space:'play',ArrowUp:'play',Enter:'play',ArrowDown:'slide',KeyS:'slide',KeyF:'cast',KeyB:'book',KeyH:'crew',KeyT:'arena',KeyP:'pause',Escape:'pause',KeyM:'audio'}[e.code]
  if(a){e.preventDefault();if(!e.repeat)game.action(a)}
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden)game.pause()})

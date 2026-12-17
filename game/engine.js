@@ -27,13 +27,20 @@
     {name:'澜',skill:'回潮',cost:40,color:'#83e9ff',rate:[3,2,1],desc:n=>'每滑过 '+n+' 道红门，回复一颗心'},
     {name:'绯羽',skill:'追击',cost:100,color:'#ffb369',rate:[3,2,1],desc:n=>'每反击 '+n+' 次，追加 1 点伤害'}
   ]
+  // Active skills share one input. Strength is read from the selected runner's own XP.
+  const moves=[
+    {name:'青岚破阵',duration:[2.6,3.3,4],describe:i=>[2.6,3.3,4][i]+' 秒穿障反击',notes:[392,587,784,988,1175,1568]},
+    {name:'星律狂想',duration:[5,5,5],describe:i=>'吸星 ×'+(3+i)+' · 持续 5 秒',notes:[659,988,830,1318,988,1661,1976]},
+    {name:'沧海回澜',duration:[3,3,3],describe:i=>'回 '+(1+i)+' 心 · 无敌 3 秒',notes:[988,784,523,659,784,1046,1568]},
+    {name:'焰羽天落',duration:[2,2,2],describe:i=>'破障 2 秒 · 首领 −'+(2+i),notes:[196,294,392,587,784,1175,1568]}
+  ]
   const ranks=[0,90,300],rank=xp=>ranks.filter(v=>xp>=v).length
-  const trials={rings:{name:'星环试炼',duration:20,first:6},duel:{name:'双王连战',duration:24,first:12}}
+  const trials={rings:{name:'星环试炼',duration:20,first:6},duel:{name:'双王连战',duration:24,first:12},secret:{name:'星蚀秘境',duration:18,first:18}}
   const bosses=['花面狐','极夜枭']
   const xpFor=s=>s.practice?0:(s.cleared+s.disarmed)*3+s.sky*4+Math.floor(s.stars/4)+count(s.medals)*12+(s.hp&&s.mode==='d'&&!s.trial?20:0)+s.defeats*12+s.rings*3
   function awards(s,stats){
     if(s.practice)return {xp:0,crystals:0,newHeroes:[],first:0}
-    const xp=xpFor(s),id=s.trial==='rings'?1:s.trial==='duel'?2:0
+    const xp=xpFor(s),id=s.trial==='rings'?1:s.trial==='duel'?2:s.trial==='secret'?4:0
     const first=id&&s.won&&!(stats.wins&id)?trials[s.trial].first:0
     const crystals=Math.floor((s.cleared+s.disarmed)/2)+count(s.medals)*2+s.defeats*4+Math.floor(s.rings/3)+first
     const newHeroes=heroes.filter(h=>stats.crystals<h.cost&&stats.crystals+crystals>=h.cost).map(h=>h.name)
@@ -41,7 +48,7 @@
     stats.xp+=xp;stats.crystals+=crystals;stats.training[s.hero]+=xp
     stats.medals|=s.medals;stats.runs++
     if(s.won)stats.wins|=id
-    if(id)stats.records[s.trial]=Math.max(stats.records[s.trial],s.score)
+    if(id)stats.records[s.trial]=Math.max(stats.records[s.trial]||0,s.score)
     return {xp,crystals,newHeroes,first,promoted:rank(stats.training[s.hero])>oldRank}
   }
   function zone(t){const n=t%60;return n<10?0:n<24?1:n<40?2:3}
@@ -53,7 +60,7 @@
   function create(mode,seed,emit=()=>{},practice=-1,opts={}){
     const trial=practice<0&&Object.prototype.hasOwnProperty.call(trials,opts.trial)?opts.trial:''
     const hero=heroes[opts.hero]?opts.hero:0,tier=rank(opts.training||0)
-    const rate=heroes[hero].rate[tier-1],skills=trial!=='rings'&&(trial==='duel'||mode==='c')
+    const rate=heroes[hero].rate[tier-1],skills=trial!=='rings'&&(!!trial||practice>=0||mode==='c')
     let z=seed>>>0
     function rand(){ z=(Math.imul(z,1664525)+1013904223)>>>0;return z/4294967296 }
     const s={seed,mode,time:0,dist:0,y:0,v:0,jumps:0,hp:3,inv:0,stars:0,combo:0,max:0,
@@ -61,7 +68,8 @@
     const offset=marks[practice]||0
     Object.assign(s,{stage:zone(offset),slide:0,medals:0,lapMask:0,perfect:0,lap:1,practice:practice>=0,offset,slides:0,precise:0,elapsed:0})
     Object.assign(s,{trial,hero,tier,skills,magnet:0,ability:0,boss:null,defeats:0,bossMask:0,counters:0,disarmed:0,lapClears:0,rings:0,won:false})
-    if(trial)s.stage=trial==='rings'?2:1
+    Object.assign(s,{energy:skills?(trial||s.practice?100:40):0,active:0,duration:moves[hero].duration[tier-1],casts:0,seals:0,portals:[],victory:null})
+    if(trial)s.stage=trial==='secret'?3:trial==='rings'?2:1
     s.time=offset;s.dist=distance(offset)
     let lap=0,buffer=0,planned=-1
     function add(kind,x,y=0,more={}){s.items.push({kind,x,y,...more})}
@@ -96,6 +104,12 @@
       }
     }
     if(trial==='duel'){wave(0,2,false);wave(1,13,false)}
+    if(trial==='secret'){
+      // The player must save a cast for each eclipse. Portals are independent of collision order.
+      s.portals=[4,10,16].map(at=>({at,done:false}))
+      const course=['SCGWSGCS','GWSCGSWC','CWGSCWGS'][Math.floor(rand()*3)]
+      ;[1.45,2.95,5.1,6.65,8.4,11.1,12.7,14.4].forEach((at,i)=>beat(at,course[i],3))
+    }
     function plan(){
       if(trial)return
       while(planned<s.time+5){
@@ -160,7 +174,7 @@
       s.ability++;emit('ability',hero)
     }
     function encounter(){
-      if(trial==='rings')return
+      if(trial==='rings'||trial==='secret')return
       const local=s.time%60
       if(trial==='duel'&&s.time>=11&&s.stage===1){s.stage=3;emit('stage',3)}
       const id=trial==='duel'?(s.stage===1?0:1):
@@ -172,7 +186,23 @@
       s.boss={id,hp:max,max,hit:-1,phase:1,damage:0}
       emit('boss',id)
     }
+    function fill(n){
+      if(!skills||s.energy===100||(s.active>0&&trial!=='secret'))return
+      s.energy=Math.min(100,s.energy+n)
+      if(s.energy===100)emit('ready',hero)
+    }
+    function cast(){
+      if(!skills||s.over||s.active>0||s.energy!==100)return false
+      s.energy=0;s.active=s.duration;s.casts++
+      if(hero===1)s.magnet=Math.max(s.magnet,s.duration)
+      if(hero===2){s.hp=Math.min(3,s.hp+tier);s.inv=Math.max(s.inv,s.duration)}
+      emit('cast',hero)
+      if(hero===3&&trial==='duel'&&!s.boss)encounter()
+      if(hero===3&&s.boss?.hp)strike(s.boss,tier+1)
+      return true
+    }
     function clear(o){
+      fill(trial==='secret'?50:20)
       s.cleared++;s.lapClears++
       if(o.kind==='bar')s.slides++
       if(o.kind==='window')s.precise++
@@ -181,8 +211,13 @@
       charge();emit('clear',o)
       const b=s.boss
       if(!b||b.hp<=0||o.attack!==b.id)return
-      s.counters++;b.hit=s.time;b.damage=1
-      if(skills&&hero===3&&s.counters%rate===0&&b.hp>1){b.damage++;ability()}
+      s.counters++
+      const extra=skills&&hero===3&&s.counters%rate===0&&b.hp>1
+      if(extra)ability()
+      strike(b,extra?2:1)
+    }
+    function strike(b,damage){
+      b.hit=s.time;b.damage=Math.min(b.hp,damage)
       b.hp=Math.max(0,b.hp-b.damage);s.bonus+=b.phase===2?80:40
       if(b.hp<=b.max/2)b.phase=2
       emit('counter',b)
@@ -190,10 +225,12 @@
         s.bonus+=b.id?450:250;s.defeats++;s.bossMask|=1<<b.id
         // Disarm the rest of this wave. Keep its star arcs, including the crest jump.
         for(const item of s.items)if(item.attack===b.id&&!item.done&&item.at>s.time&&item.at-s.time<10){item.disarmed=true;s.disarmed++}
-        emit('defeat',b.id)
+        s.victory={at:s.time,id:b.id};emit('defeat',b.id)
       }
     }
     function tick(){
+      s.active=Math.max(0,s.active-step)
+      if(s.active<1e-8)s.active=0
       s.magnet=Math.max(0,s.magnet-step)
       s.rush=Math.max(0,s.rush-step)
       if(s.rush<1e-8)s.rush=0
@@ -206,6 +243,11 @@
         emit('stage',s.stage)
       }
       encounter()
+      for(const p of s.portals)if(!p.done&&s.time+1e-7>=p.at){
+        p.done=true;p.lit=s.active>0
+        if(p.lit){s.seals++;s.bonus+=300}
+        emit('portal',p.lit)
+      }
       s.inv=Math.max(0,s.inv-step);buffer=Math.max(0,buffer-step)
       s.v-=920*step;s.y+=s.v*step
       if(s.y<=0){if(s.jumps)emit('land');s.y=s.v=s.jumps=0;if(buffer){buffer=0;jump()}}
@@ -232,12 +274,14 @@
             o.done=true
             if(o.kind==='shield'){s.shield=1;emit('shield',o)}
             else {
-              s.stars++;s.combo++;
-              if(skills&&hero===1&&s.stars%rate===0){s.magnet=2;ability()}
+              s.stars++;s.combo++;fill(2);
+              if(skills&&hero===1&&s.stars%rate===0){s.magnet=Math.max(2,s.magnet);ability()}
               s.max=Math.max(s.max,s.combo)
-              const points=(s.combo%5===0?50:10)*(s.rush>0?2:1);s.bonus+=points;emit('star',{...o,points})
+              const points=(s.combo%5===0?50:10)*(hero===1&&s.active>0?2+tier:s.rush>0?2:1);s.bonus+=points;emit('star',{...o,points})
             }
           }else if(dx< -24&&!o.missed){s.combo=0;o.missed=true}
+        }else if(s.active>0&&(hero===0||hero===3)&&dx<(hero===3?106:29)){
+          o.done=true;o.blown=true;emit('shatter',o);clear(o)
         }else if(Math.abs(dx)<(o.kind==='cone'?15:22)&&
           (o.kind==='bar'?!(s.slide>0&&s.y<4):
            o.kind==='window'?s.y<48||s.y>116:
@@ -253,7 +297,7 @@
       while(s.items.length&&s.items[0].x<s.dist-400)s.items.shift()
       s.score=Math.floor((s.dist-distance(offset))/10)+s.bonus
       if(!s.hp||(trial?s.elapsed+1e-7>=trials[trial].duration:s.practice?s.time+1e-7>=marks[practice+1]:mode==='d'&&s.time+1e-7>=length)){
-        s.over=true;s.won=!!s.hp&&(trial==='rings'?s.rings>=9:trial==='duel'?s.bossMask===3:true)
+        s.over=true;s.won=!!s.hp&&(trial==='rings'?s.rings>=9:trial==='duel'?s.bossMask===3:trial==='secret'?s.seals>=2:true)
         emit('end',s.won?'finish':s.hp?'short':'collision')
       }
     }
@@ -261,9 +305,11 @@
       s.acc+=Math.max(0,Math.min(.1,dt))
       while(s.acc+1e-10>=step&&!s.over){s.acc-=step;tick()}
     }
-    return {s,jump,slide,advance}
+    return {s,jump,slide,cast,advance}
   }
-  const api={heroes,bosses,trials,ranks,rank,awards,daily,parseLink,create,length,marks,areas,medals,kits,locks,xpLevels,level,count,owns,xpFor,titles,zone}
+  const cues=Object.fromEntries(moves.map((m,i)=>['ult'+i,m.notes]))
+  cues.victory=[523,659,784,1046,784,1046,1318,1568]
+  const api={cues,distance,heroes,moves,bosses,trials,ranks,rank,awards,daily,parseLink,create,length,marks,areas,medals,kits,locks,xpLevels,level,count,owns,xpFor,titles,zone}
   if(typeof module!=='undefined')module.exports=api
   else root.Track=api
 })(typeof window==='undefined'?{}:window)
