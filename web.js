@@ -1,6 +1,14 @@
 'use strict'
 ;(()=>{
 const $=id=>document.getElementById(id),screen=$('screen'),bay=new Image(),main=document.querySelector('main')
+const scenes=[bay]
+function loadScenes(){
+ if(scenes.length>1)return
+ for(const id of ['sakura','neon','aurora']){
+  const pic=new Image();scenes.push(pic)
+  pic.onerror=()=>event('image_error',{id});pic.src='game/'+id+'.jpg'
+ }
+}
 let audio,ready=false,first=true,pending=0,current
 const log=[]
 function event(name,data={}){
@@ -29,7 +37,7 @@ function state(s){
  current=s
  for(const id of ['c','d']){$(id).setAttribute('aria-pressed',String(s.mode===id));$(id).disabled=s.phase!=='home'}
  $('audio').classList.toggle('muted',!s.sound);$('audio').setAttribute('aria-label',s.sound?'关闭声音':'开启声音')
- const actionList={home:[['play','开始游戏']],run:[['pause','暂停']],help:[['help','知道了']],pause:[['play','继续跑'],['home','返回首页']],end:[['play','原路再战'],['home','返回首页'],...(s.mode==='c'&&!s.challenge?[['shuffle','换赛道']]:[]),['share','挑战好友']]}
+ const actionList={home:[['play','开始游戏'],['book','旅程手册']],book:[['book','返回首页'],...Track.areas.map((v,i)=>['practice'+i,'试跑'+v]),...Track.kits.map((v,i)=>['kit'+i,'装扮'+v])],run:[['pause','暂停'],['slide','滑铲']],help:[['help','知道了']],pause:[['play','继续跑'],['home','返回首页']],end:[['play','原路再战'],['home','返回首页'],['book','旅程手册'],...(s.practice?[]:[...(s.mode==='c'&&!s.challenge?[['shuffle','换赛道']]:[]),['share','挑战好友']])]}
  $('alternate').replaceChildren(...actionList[s.phase].map(([a,t])=>{
   const el=document.createElement('button');el.textContent=t;el.onclick=()=>game.action(a);return el
  }))
@@ -39,11 +47,11 @@ function share(r,report){
  const text='我在落日疾跑拿到了 '+r.score+' 分，你能跑得更远吗？'
  const card=document.createElement('canvas');card.width=1000;card.height=800
  const c=card.getContext('2d'),A=Art
- if(ready)c.drawImage(bay,-400,0,1600,800)
+ if(ready)c.drawImage(scenes[r.area]?.naturalWidth?scenes[r.area]:bay,-400,0,1600,800)
  A.title(c,500,156,610,0);A.panel(c,195,320,610,284,A.cream,24,6,10)
  A.label(c,'本局得分',500,375,32);A.label(c,String(r.score),500,462,102,A.ink,'center',true)
- A.label(c,'★ '+r.stars+' 颗星   ·   最长连星 '+r.combo,500,555,30)
- A.track(c,1000,800,762,1,0);A.runner(c,136,760,4,1,false,0)
+ A.label(c,'Lv.'+r.level+'   ·   '+Track.areas[r.area]+'   ·   '+r.medals+'/4 星章',500,555,30)
+ A.track(c,1000,800,762,1,0);A.runner(c,136,760,4,1,false,0,r.kit)
  A.panel(c,280,647,445,70,A.lime,16,4,4);A.label(c,'FORMA  ·  同图挑战  #'+r.seed,502,684,25)
  try{$('card').src=card.toDataURL('image/png');$('save').href=$('card').src}catch{$('save').hidden=true}
  $('result').textContent='同一条赛道，好友打开链接即可挑战。'
@@ -57,7 +65,7 @@ function share(r,report){
  $('save').onclick=()=>event('card_save')
  $('sharebox').showModal()
 }
-const game=mount({c:screen.getContext('2d',{alpha:false}),bay,ready:()=>ready,hash:location.hash,state,event,share,
+const game=mount({c:screen.getContext('2d',{alpha:false}),bay,scenes,loadScenes,ready:()=>ready,hash:location.hash,state,event,share,
  still:matchMedia('(prefers-reduced-motion: reduce)').matches,
  load:()=>JSON.parse(localStorage.getItem('forma.runner.v1')),save:s=>localStorage.setItem('forma.runner.v1',JSON.stringify(s)),
  clearHash:()=>{if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch{}},
@@ -72,7 +80,7 @@ function loop(now){
  }
  requestAnimationFrame(loop)
 }
-bay.onload=()=>{ready=true;resize()};bay.onerror=()=>event('image_error');bay.src='game/bay.jpg'
+bay.onload=()=>{ready=true;resize();setTimeout(loadScenes,250)};bay.onerror=()=>event('image_error');bay.src='game/bay.jpg'
 for(const id of ['audio','help','c','d'])$(id).onclick=()=>{game.action(id);screen.focus({preventScroll:true})}
 $('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else if(main.requestFullscreen)await main.requestFullscreen();else main.classList.toggle('full')}
@@ -85,7 +93,7 @@ addEventListener('keydown',e=>{
  if($('sharebox').open||e.metaKey||e.ctrlKey||e.altKey)return
  if(e.target.tagName==='BUTTON'&&['Space','Enter'].includes(e.code))return
  if(e.code==='Escape'&&main.classList.contains('full')){main.classList.remove('full');return}
- const a={Space:'play',ArrowUp:'play',Enter:'play',KeyP:'pause',Escape:'pause',KeyM:'audio'}[e.code]
+ const a={Space:'play',ArrowUp:'play',Enter:'play',ArrowDown:'slide',KeyS:'slide',KeyB:'book',KeyP:'pause',Escape:'pause',KeyM:'audio'}[e.code]
  if(a){e.preventDefault();if(!e.repeat)game.action(a)}
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden)game.pause()})

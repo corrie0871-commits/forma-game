@@ -1,10 +1,15 @@
 // Input: a JSON array from window.formaTrace(). Only summarize the local test session.
 const fs=require('node:fs')
 function summarize(events){
- const rows=k=>events.filter(e=>e.name===k)
+ const formal=events.filter(e=>!(e.practice>=0))
+ const rows=k=>formal.filter(e=>e.name===k)
  const avg=(k,field)=>{const a=rows(k).map(e=>e[field]).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
  const starts=rows('run_start'),ends=rows('run_end')
- return {starts:starts.length,ends:ends.length,completedDaily:ends.filter(e=>e.result==='finish').length,
+ return {practiceStarts:events.filter(e=>e.name==='run_start'&&e.practice>=0).length,
+   stageEntries:[1,2,3].map(area=>rows('stage').filter(e=>e.area===area&&e.lap===1).length),
+   perfectRuns:ends.filter(e=>e.perfect>0).length,crests:rows('crest').length,
+   skillClears:rows('skill_clear').length,slideInputs:rows('slide').length,equips:rows('equip').length,
+   starts:starts.length,ends:ends.length,completedDaily:ends.filter(e=>e.result==='finish').length,
    sameCourseRetries:rows('replay').filter(e=>e.same).length,newCourses:rows('replay').filter(e=>!e.same).length,
    meanRetryMs:avg('replay','delayMs'),passedMarkers:rows('passed_marker').length,
    rushes:rows('rush').length,skyStars:rows('sky_star').length,restarts:rows('replay').length,abandoned:rows('abandon').length,meanEndSeconds:avg('run_end','seconds'),

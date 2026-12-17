@@ -38,20 +38,47 @@ test('5 star chain awards 90 points in total',()=>{
  for(let i=0;i<10;i++)g.advance(.1)
  assert.equal(g.s.bonus,90);assert.equal(g.s.max,5)
 })
-test('scripted timed jumps can finish 100 seeded daily courses',()=>{
- let complete=0,hits=0
- for(let seed=1;seed<=100;seed++){
-  const g=E.create('d',seed),s=g.s
-  for(let i=0;i<7201&&!s.over;i++){
-   const next=s.items.find(o=>!o.done&&['gate','cone'].includes(o.kind)&&o.x>s.dist)
-   if(next&&!s.jumps&&(next.x-s.dist)/s.speed<(next.kind==='gate'?.57:.385))g.jump()
-   if(next&&s.jumps===1&&next.kind==='gate'&&(next.x-s.dist)/s.speed<.22)g.jump()
-   g.advance(1/120)
-  }
-  if(s.hp&&s.over)complete++
-  hits+=3-s.hp
+const pilot=require('./pilot')
+test('four-crest daily course is beatable on 100 seeds, with 60 ms of input variation',()=>{
+ for(const offset of [-.06,0,.06])for(let seed=1;seed<=100;seed++){
+  const events=[],g=E.create('d',seed,(k,v)=>{if(k==='stage')events.push(v)}),s=g.s
+  while(!s.over){pilot(g,offset);g.advance(1/60)}
+  assert.equal(s.hp,3);assert.equal(s.medals,15);assert.equal(s.perfect,1)
+  assert.ok(s.slides&&s.precise);assert.deepEqual(events,[1,2,3])
  }
- console.log({complete,hits});assert.equal(complete,100)
+})
+test('second lap resets this lap’s stamps and keeps total progress',()=>{
+ for(let seed=1;seed<=100;seed++){
+   const g=E.create('c',seed)
+   while(!g.s.over&&g.s.time<120){pilot(g);g.advance(1/60)}
+   assert.equal(g.s.lap,3);assert.equal(g.s.lapMask,0);assert.equal(g.s.medals,15)
+   assert.equal(g.s.perfect,2)
+ }
+})
+test('slide clears a red bar, jumping cannot. A second jump hits the blue ceiling',()=>{
+ function hit(kind,action){
+   const g=E.create('c',1);g.s.items=[{kind,x:100,y:0}]
+   if(action==='slide')g.slide()
+   else{g.jump();g.advance(.2);if(action==='double')g.jump()}
+   for(let i=0;i<7;i++)g.advance(.1)
+   return g.s.hp<3
+ }
+ assert.equal(hit('bar','slide'),false);assert.equal(hit('bar','jump'),true)
+ assert.equal(hit('window','jump'),false);assert.equal(hit('window','double'),true)
+})
+test('all practice segments stop at their boundary with no XP',()=>{
+ for(let i=0;i<4;i++){
+   const g=E.create('d',17,()=>{},i)
+   while(!g.s.over){pilot(g);g.advance(1/60)}
+   assert.equal(g.s.stage,i);assert.equal(g.s.hp,3);assert.equal(g.s.medals,1<<i)
+   assert.equal(Math.round(g.s.elapsed),E.marks[i+1]-E.marks[i]);assert.equal(E.xpFor(g.s),0)
+ }
+})
+test('fourth distinct crest grants the 1000 bonus once, a missed crest does not',()=>{
+ const g=E.create('d',4),s=g.s
+ s.y=220;s.items=[0,1,2,3].map(area=>({x:area===3?100:15+area*25,area,kind:'crest',y:189}))
+ g.advance(.1);assert.equal(s.bonus,300);g.advance(.1);g.advance(.1)
+ assert.equal(s.bonus,450);g.advance(.1);assert.equal(s.bonus,1600);assert.equal(s.perfect,1)
 })
 test('high gate requires more than the first jump apex',()=>{
  const g=E.create('d',1);g.s.items=[{x:100,kind:'gate',y:0}];g.jump()

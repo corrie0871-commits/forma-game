@@ -1,6 +1,13 @@
 // Local-only WeChat runtime. No login, cloud, relationship, ad or payment calls.
 const E=require('./engine.js'),A=require('./art.js'),mount=require('./play.js')
 const canvas=wx.createCanvas(),bay=wx.createImage()
+const scenes=[bay]
+function loadScenes(){
+ if(scenes.length>1)return
+ for(const id of ['sakura','neon','aurora']){
+  const pic=wx.createImage();scenes.push(pic);pic.src=id+'.jpg'
+ }
+}
 let ready=false,hidden=false,running=false,paint=0
 const noop=()=>{},pool=new Map()
 function release(){
@@ -20,7 +27,7 @@ function audio(cue){
  }catch{}
 }
 const game=mount({
-  native:true,canvas,c:canvas.getContext('2d'),bay,ready:()=>ready,
+  native:true,canvas,scenes,loadScenes,c:canvas.getContext('2d'),bay,ready:()=>ready,
   load:()=>wx.getStorageSync('forma.runner.v1'),save:s=>wx.setStorageSync('forma.runner.v1',s),
   state:({phase})=>{running=phase==='run';paint=0},event:noop,clearHash:noop,say:noop,
   vibrate:()=>{try{wx.vibrateShort({type:'light',fail:noop})}catch{}},
@@ -31,7 +38,7 @@ function resize(){
  game.resize(windowWidth,windowHeight,Math.min(2,pixelRatio||1))
  paint=0
 }
-bay.onload=()=>{ready=true};bay.src='bay.jpg'
+bay.onload=()=>{ready=true;loadScenes()};bay.src='bay.jpg'
 resize()
 wx.onTouchStart(e=>{
  const t=e.changedTouches[0]

@@ -60,3 +60,36 @@ test('daily mode ignores shuffle and repeats the same daily seed',()=>{
  g.action('shuffle');assert.equal(g.inspect().phase,'end')
  g.action('play');assert.equal(g.inspect().run.seed,seed)
 })
+test('old saves default to Lv.1, locked outfits cannot be equipped, unlocked outfits persist',()=>{
+ const {g,save}=build({v:1,best:2026,runs:4,medals:127,kit:5})
+ const stats=g.inspect().stats
+ assert.equal(stats.best,2026);assert.equal(stats.xp,0);assert.equal(stats.kit,0);assert.equal(stats.medals,0)
+ g.action('book');g.action('kit5');assert.equal(save(),undefined)
+ const next=build({...stats,xp:180,medals:15})
+ next.g.action('book');next.g.action('kit2');assert.equal(next.save().kit,2)
+ next.g.action('kit3');assert.equal(next.save().kit,2)
+ next.g.action('kit5');assert.equal(build(next.save()).g.inspect().stats.kit,5)
+})
+test('practice cannot change the personal best, XP, medals or completed runs',()=>{
+ const {g,save}=build({v:1,best:88,runs:9,xp:120,medals:3})
+ g.action('book');g.frame(20);g.action('practice3')
+ for(let i=1;i<220;i++)g.frame(100*i)
+ assert.equal(g.inspect().phase,'end');assert.equal(save(),undefined)
+ g.action('share');g.action('shuffle');assert.equal(g.inspect().phase,'end')
+ g.action('book');g.action('book');g.action('play');assert.equal(g.inspect().run.practice,false)
+})
+test('practice cannot inflate the daily completion count',()=>{
+ const {summarize}=require('../scripts/metrics')
+ const report=summarize([{name:'run_start',practice:0},{name:'run_end',practice:0,result:'finish'},{name:'run_start',practice:-1},{name:'stage',practice:-1,area:3,lap:1}])
+ assert.equal(report.starts,1);assert.equal(report.practiceStarts,1)
+ assert.equal(report.completedDaily,0);assert.deepEqual(report.stageEntries,[0,0,1])
+})
+test('guest portrait touches open the handbook, run the valley, slide, and return to training',()=>{
+ const {g,save}=build();g.resize(390,844,2);g.frame(50)
+ let t=50
+ function advance(frames){for(let i=0;i<frames;i++)g.frame(t+=1000/60)}
+ function tap(x,y,a){assert.equal(g.hit(x,y),a);g.action(a);advance(2)}
+ tap(195,403,'book');tap(305,396,'practice1');advance(83);tap(325,812,'slide')
+ advance(600);assert.equal(g.inspect().phase,'end');assert.equal(g.inspect().run.slides,1)
+ tap(268,565,'book');assert.equal(g.inspect().phase,'book');assert.equal(save(),undefined)
+})

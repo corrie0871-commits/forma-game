@@ -44,7 +44,25 @@ function diamond(c,x,y,r,col=cream){
  rect(c,x-r,y-r*.17,r*2,r*.34,col);rect(c,x-r*.17,y-r,r*.34,r*2,col)
  rect(c,x-r*.4,y-r*.4,r*.8,r*.8,col)
 }
-function runner(c,x,y,u,phase,air,inv){
+const fabrics=[lime,'#ff7194','#53f6ff','#ca96ff','#ff7d35','#ffdc52']
+const badges=['#ffb529','#ff77ac','#8b8bff','#35ecc0']
+function crest(c,x,y,u,i,lit=true){
+ c.save();c.translate(x,y);c.scale(u,u)
+ const base=lit?badges[i]:'#9394a9',shine=lit?'#fffee1':'#c7ccdc'
+ for(const [p,col] of [[0,ink],[2,base],[4,shine],[5,base]]){
+  for(let j=-13+p;j<14-p;j++){
+   const w=13-p-Math.max(0,Math.abs(j)-(6-p/2))
+   rect(c,-w,j,2*w,1.08,col)
+  }
+ }
+ if(i===0){diamond(c,0,0,8,ink);diamond(c,0,0,5,shine)}
+ if(i===1){for(const d of [-1,1])for(const b of [-1,1])rect(c,d*4-3,b*4-3,6,6,shine);rect(c,-2,-2,4,4,ink)}
+ if(i===2){for(let a=0;a<7;a++){rect(c,-2-a,-8+a,6,2,shine);rect(c,3-a,0+a,5,2,shine)}rect(c,-7,-2,14,3,shine)}
+ if(i===3){for(let j=0;j<7;j++){rect(c,-9+j,-1-j,3,8,shine);rect(c,-3+j,-7+j,3,9,shine);rect(c,3+j,-1-j,2,8,shine)}}
+ c.restore()
+}
+function runner(c,x,y,u,phase,air,inv,kit=0,slide=false){
+ const fabric=fabrics[kit]||lime
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(u,u)
  const swing=air?.95:Math.sin(phase),bounce=air?0:Math.abs(Math.sin(phase))*2
  // Pixel-stepped limbs with a continuous one-pixel outline.
@@ -53,6 +71,22 @@ function runner(c,x,y,u,phase,air,inv){
    const [a,b]=pts[i-1],[d,e]=pts[i],n=Math.ceil(Math.hypot(d-a,e-b))
    for(let j=0;j<=n;j++)rect(c,Math.round(a+(d-a)*j/n)-pad,Math.round(b+(e-b)*j/n)-pad,w+pad*2,w+pad*2,pad?ink:col)
   }
+ }
+ if(kit===5){
+   for(let j=0;j<4;j++){
+    const a=Math.round(2*Math.sin(phase*.6))
+    rect(c,-25+j*3,-33+j*4+a,24-j*3,5,ink)
+    rect(c,-24+j*3,-32+j*4+a,21-j*3,3,j%2?sun:cream)
+   }
+ }
+ if(slide){
+   limb([[-6,-6],[0,-10],[9,-3],[18,-3]],4,'#69578e')
+   limb([[-9,-6],[-3,-4],[14,-4]],4,'#493859')
+   limb([[-6,-7],[-10,-13]],7,fabric)
+   limb([[-7,-10],[-16,-5],[-20,-4]],3,'#ffb679')
+   pixel(c,'tail',-27,-23,1);pixel(c,'face',-16,-26,1)
+   rect(c,13,-6,7,5,ink);rect(c,14,-5,5,3,coral);rect(c,14,-3,5,1,cream)
+   c.restore();return
  }
  function leg(dir){
    let k=dir*swing, knee=[Math.round(1+7*k),Math.round(-10-3*Math.abs(k)-bounce)],foot=[Math.round(11*k-4),Math.round(-4-6*Math.max(-k,0)-bounce)]
@@ -64,11 +98,13 @@ function runner(c,x,y,u,phase,air,inv){
  leg(-1);leg(1);c.translate(0,-bounce)
  limb([[1,-25],[5+swing*6,-20],[8+swing*6,-24]],3,'#f18b66')
  rect(c,-5,-27,12,11,ink);rect(c,-3,-28,9,3,ink)
- rect(c,-3,-26,9,8,lime);rect(c,-4,-23,3,5,'#72be64');rect(c,-4,-18,10,2,ink)
+ rect(c,-3,-26,9,8,fabric);rect(c,-4,-23,3,5,kit?'#955481':'#72be64');rect(c,-4,-18,10,2,ink)
  rect(c,-6,-18,11,4,ink);rect(c,-5,-17,9,1,'#9d79c7')
  pixel(c,'tail',-17,-40+Math.round(1.5*Math.sin(phase*2)),1)
  rect(c,-7,-37,4,4,ink);rect(c,-6,-36,3,2,lime)
  pixel(c,'face',-8,-42,1)
+ if(kit){rect(c,-2,-37,12,2,fabric);rect(c,-10,-34,6,2,fabric);rect(c,-12,-33,3,2,cream)}
+ if(kit>=3){rect(c,-11,-28,11,3,fabric);rect(c,-16,-29,7,2,fabric)}
  const e=[Math.round(-4-6*swing),-21],w=[Math.round(-2-10*swing),Math.round(-24+4*swing)]
  limb([[-2,-26],e,w],3,'#ffb679')
  rect(c,w[0],w[1],3,2,cream)
@@ -103,32 +139,57 @@ function title(c,x,y,width,clock){
  for(let i=0;i<str.length;i++){c.fillStyle=cream;c.fillText(str[i],(i-6)*21,0)}
  c.restore()
 }
-function track(c,w,h,ground,u,scroll){
+function track(c,w,h,ground,u,scroll,area=0){
  const mod=(a,b)=>((a%b)+b)%b
  c.save();c.translate(0,ground);c.scale(u,u)
  const W=w/u,H=(h-ground)/u
+ const [pave,edge,stripe,rail]=[['#ef8662','#ffb779','#fff0bb','#215781'],['#cb627f','#ffa2a3','#ffeac3','#733c69'],['#503286','#8853c9','#49f2fc','#2d265c'],['#558fc1','#97cbea','#d4ffff','#28547a']][area]
  // Sea wall and railing move at different speeds.
  for(let i=-mod(scroll*.55,82);i<W+50;i+=82){
   rect(c,i,-43,6,34,'#25537c');rect(c,i+1,-42,2,33,'#8fd4dc')
   rect(c,i-2,-45,10,5,'#25537c');rect(c,i,-45,7,2,cream)
  }
- for(const y of [-39,-25]){rect(c,0,y,W,4,'#215781');rect(c,0,y,W,1.6,'#adf4ef')}
+ for(const y of [-39,-25]){rect(c,0,y,W,4,rail);rect(c,0,y,W,1.6,area===2?'#fc6bfc':'#adf4ef')}
  rect(c,0,-13,W,4,'#223654');rect(c,0,-11,W,4,'#fff7c4');rect(c,0,-7,W,H+8,'#d37357')
- rect(c,0,-7,W,4,'#f5a46c');rect(c,0,-2,W,12,'#ffb779')
+ rect(c,0,-7,W,4,'#f5a46c');rect(c,0,-2,W,12,edge)
  rect(c,0,10,W,2,'#bb5a53');rect(c,0,12,W,2,'#ffdf98')
- rect(c,0,14,W,Math.max(1,H-14),'#ef8662')
+ rect(c,0,14,W,Math.max(1,H-14),pave)
  for(let i=-mod(scroll,74);i<W+74;i+=74){
   rect(c,i,-10,2,5,'#bd6856');rect(c,i+38,-3,3,5,'#ee9367');rect(c,i+35,2,3,8,'#ed8d5d')
   rect(c,i+7,5,12,2,'#ffdc94');rect(c,i+23,4,4,2,'#ffdc94')
-  rect(c,i+4,20,34,4,'#fff0bb');rect(c,i+2,23,34,2,'#fff0bb')
+  rect(c,i+4,20,34,4,stripe);rect(c,i+2,23,34,2,stripe)
   rect(c,i+8,31,10,2,'#d4675d');rect(c,i+22,33,4,2,'#d4675d')
  }
- rect(c,0,H-7,W,3,'#9f4250');rect(c,0,H-4,W,4,'#672f4b')
+ rect(c,0,H-7,W,3,rail);rect(c,0,H-4,W,4,ink)
  c.restore()
 }
 function item(c,o,x,y,u,t){
  let k=o.kind
- if(k==='sky'){
+ if(k==='crest'){
+   crest(c,x,y+Math.sin(t*5)*2*u,u*1.38,o.area)
+   diamond(c,x+17*u,y-15*u,5*u);diamond(c,x-18*u,y+9*u,3*u)
+ }else if(k==='bar'||k==='window'){
+   c.save();c.translate(x,y);c.scale(u,u)
+   const bar=k==='bar',top=bar?-32:-165,col=bar?'#ff446a':'#44f5ff'
+   if(bar){
+    for(let j=-1;j<=1;j+=2){
+     rect(c,j*18-3,-145,6,109,ink);rect(c,j*18-1,-142,2,104,'#ab70bf')
+    }
+    rect(c,-28,-149,56,12,ink);rect(c,-25,-146,50,6,col)
+    for(let j=0;j<3;j++){
+     for(let i=-4;i<=4;i++)rect(c,i*3-2,-129+j*24-Math.abs(i)*2,6,9,ink)
+     for(let i=-4;i<=4;i++)rect(c,i*3,-127+j*24-Math.abs(i)*2,3,5,col)
+    }
+   }else{
+    rect(c,-24,-52,48,53,ink);rect(c,-20,-48,40,44,'#543273')
+    for(let j=0;j<2;j++)for(let i=-4;i<=4;i++)rect(c,i*3-1,-42+j*18+Math.abs(i)*2,3,6,col)
+    rect(c,-21,-51,42,5,col);rect(c,-22,top-39,44,35,ink)
+    for(let i=-4;i<=4;i++)rect(c,i*3-1,top-19-Math.abs(i)*2,3,7,col)
+   }
+   rect(c,-28,top-15,56,16,ink);rect(c,-25,top-12,50,10,col)
+   for(let j=0;j<5;j++)rect(c,-22+j*10,top-12,4,10,cream)
+   c.restore()
+ }else if(k==='sky'){
    y+=Math.sin(t*5)*u*3
    for(const d of [-1,1])for(let i=0;i<3;i++){
     const w=12-i*3,l=d>0?10:-10-w
@@ -156,6 +217,6 @@ function item(c,o,x,y,u,t){
    c.restore()
  }
 }
-const art={rect,panel,label,diamond,pixel,runner,title,track,item,ink,cream,lime,sun,coral}
+const art={crest,fabrics,badges,rect,panel,label,diamond,pixel,runner,title,track,item,ink,cream,lime,sun,coral}
 if(typeof module!=='undefined')module.exports=art;else root.Art=art
 })(typeof window==='undefined'?{}:window)

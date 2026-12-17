@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path')
 const {execFileSync}=require('node:child_process')
-const files=['index.html','style.css','web.js','icon.svg','game/engine.js','game/art.js','game/play.js','game/bay.jpg']
+const files=['index.html','style.css','web.js','icon.svg','game/engine.js','game/art.js','game/play.js','game/bay.jpg','game/sakura.jpg','game/neon.jpg','game/aurora.jpg']
 const out=path.join('.local','web')
 let bytes=0
 for(const f of files){
