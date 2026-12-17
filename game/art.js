@@ -51,7 +51,7 @@ function diamond(c,x,y,r,col=cream){
  rect(c,x-r,y-r*.17,r*2,r*.34,col);rect(c,x-r*.17,y-r,r*.34,r*2,col)
  rect(c,x-r*.4,y-r*.4,r*.8,r*.8,col)
 }
-const fabrics=[lime,'#ff7194','#53f6ff','#ca96ff','#ff7d35','#ffdc52']
+const fabrics=[lime,'#ff7194','#53f6ff','#ca96ff','#ff7d35','#ffdc52','#8aeeff','#ff9561']
 const badges=['#ffb529','#ff77ac','#8b8bff','#35ecc0']
 function crest(c,x,y,u,i,lit=true){
  c.save();c.translate(x,y);c.scale(u,u)
@@ -111,6 +111,7 @@ function runner(c,x,y,u,phase,air,inv,kit=0,slide=false,hero=0){
    for(let j=0;j<=n;j++)rect(c,Math.round(a+(d-a)*j/n)-pad,Math.round(b+(e-b)*j/n)-pad,w+pad*2,w+pad*2,pad?ink:col)
   }
  }
+ if(kit>=6)mantle(c,kit,phase,slide)
  if(kit===5){
    for(let j=0;j<4;j++){
     const a=Math.round(2*Math.sin(phase*.6))
@@ -215,7 +216,8 @@ const masks=[
   '....kkbbbvvbwwbb','......kkbvvvbbww','........kkvvvbbb','..........kkkkkk']
 ]
 const paints={k:ink,w:'#fff9e2',a:'#ff972f',r:'#ed3659',p:'#fca4a5',v:'#5541ab',b:'#42e1ff',y:'#ffe557'}
-function mask(c,id,x,y,size,time,angry=false,flash=false){
+function mask(c,id,x,y,size,time,angry=false,flash=false,armor=0){
+ if(id===2)return dragon(c,x,y,size,time,angry,flash,armor)
  const v=size/32,bob=Math.round(Math.sin(time*4)*1.4)
  c.save();c.translate(x,y);c.scale(v,v)
  for(const side of [-1,1]){
@@ -503,6 +505,116 @@ function fireworks(c,x,y,width,age,id,still){
  }
  c.restore()
 }
-const art={eclipse,portal,crown,power,fireworks,gem,mask,crest,fabrics,badges,rect,panel,label,diamond,pixel,runner,title,track,item,ink,cream,lime,sun,coral}
+// A mirrored, horned dragon. Its two orbiting seals fall away on manual counters.
+function dragon(c,x,y,size,t,rage=false,flash=false,armor=0){
+ const colors={k:'#1a1332',d:'#6c2041',r:rage?'#ce2459':'#c13938',a:rage?'#ff4e42':'#ff7c29',y:'#ffd758',w:cream,b:'#77fff3'}
+ const rows=[
+  '...kk.............','...kyk..........kk','..kkyk.........kyk','..kayykk......kyak',
+  '...kaayykk...kyyak','k...kraayykkkyaryk','kyk.kdrraayaaaryyk','kawk.kddrrraarryya',
+  '.kawkkkrddrrraayyw','..kayakkkdrrrraayy','.kkrayyyakkkrrraaa','..kdrraayyyakkrrar',
+  'kk.kddrrrawyyaakkr','kykkkddarrrkkkkkka','.kayykarrrkwwbkykk','..krrayyarkkwbkkar',
+  '...kdrraayrkkkkrrr','..kkdddrraayaarraa','.kyyyakkdrrryyayyy','..krrdaakddrrrawww',
+  '...kddkwwkkdrayakk','....kkkwwakdayyyrr','.......kwkkddrrraa','........k..kkddddd',
+  '.............kkkkk']
+ c.save();c.translate(x,y+Math.sin(t*3)*size*.04);c.scale(size/36,size/36)
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1)
+  for(let i=0;i<25;i++){
+    const a=-9+i*1.03,b=6+Math.sin(i*.24+t*4)*3-i*.14
+    rect(c,a,b,3,2,colors.d);rect(c,a,b,2,1,colors.y)
+  }
+  for(let j=0;j<rows.length;j++)for(let i=0;i<18;i++){
+   const m=rows[j][i]
+   if(m!=='.')rect(c,i-18,j-13,1.05,1.05,flash&&m!=='k'?cream:colors[m])
+  }
+  for(let j=0;j<23;j++){
+    const a=-5-j,b=7+4*Math.sin(j*.21+t*4)
+    rect(c,a,b,2,2,colors.d);rect(c,a,b,1.8,1.1,colors.y)
+  }
+  c.restore()
+ }
+ for(let i=0;i<armor;i++){
+  const a=t*2+i*Math.PI,px=Math.cos(a)*25,py=Math.sin(a)*11
+  diamond(c,px,py,5,ink);diamond(c,px,py,3.9,'#65f6ff');diamond(c,px,py,2,cream)
+ }
+ c.restore()
+}
+function shrine(c,w,h,t,rage){
+ const band=c.createLinearGradient(0,0,0,h)
+ ;(rage?['#251038','#97224b','#fa6155','#ffbd5b']:['#171a4a','#613e87','#f48170','#ffda7c']).forEach((color,i)=>band.addColorStop(i/3,color))
+ rect(c,0,0,w,h,band)
+ const x=w*.5,y=h*.49,r=Math.min(w*.24,h*.25)
+ for(let j=4;j>=0;j--){
+  c.beginPath();c.arc(x,y,r*(1+j*.13),0,Math.PI*2)
+  c.fillStyle=j?'#ffb44a21':'#ffe69b';c.fill()
+ }
+ for(let j=0;j<13;j++){
+  const d=j/14,span=r*Math.sqrt(1-d*d)
+  rect(c,x-span,y+d*r,2*span,1+d*4,'#ff996a')
+ }
+ for(let i=0;i<16;i++){
+  const a=((i*173.3-t*(4+i%4))%(w+180)+w+180)%(w+180)-100,b=h*(.26+i*.381%.44)
+  rect(c,a,b,40+i*3,3,'#ffbb9759');rect(c,a+33,b-4,32,5,'#fff1a64d')
+ }
+ for(let layer=0;layer<3;layer++){
+  const stride=Math.max(5,Math.ceil(w/112)),d=t*(7+layer*9)
+  for(let j=0;j<w/stride+1;j++){
+    const z=j+Math.floor(d/stride),p=z*.14+layer*3
+    const top=h*(.67+layer*.096+.057*Math.cos(p)+.029*Math.sin(p*3.1)+.014*Math.sin(p*9))
+    rect(c,j*stride-d%stride,top,stride+1,h-top,['#954571','#562e5a','#271c44'][layer])
+  }
+ }
+ for(let i=0;i<Math.ceil((w+160)/222);i++){
+  const dx=((i*222-t*36)%(w+160)+w+160)%(w+160)-80,dy=h*(.66+i%2*.18)
+  c.save();c.translate(dx,dy);c.scale(.8+i%2*.45,.8+i%2*.45)
+  rect(c,-19,44,38,h,'#251837');rect(c,-4,-48,8,110,'#321738')
+  for(let j=0;j<3;j++){
+   const dy=-28+j*27
+   rect(c,-14-j*4,dy,28+j*8,29,'#3a1b42')
+   for(let k=-1;k<2;k++)rect(c,k*8-2,dy+9,4,10,'#ff8d50')
+   for(let k=-10-j*3;k<=10+j*3;k++){
+     const offset=dy+Math.min(1,-((Math.abs(k)-6)**2)/4)
+     rect(c,k*3,offset,4,8,'#241733');rect(c,k*3,offset,4,2,'#ef8155')
+   }
+  }
+  c.restore()
+ }
+ for(let i=0;i<36;i++){
+  const dx=(i*83+t*34)%w,dy=h-(i*137+t*(30+i%6*12))%h
+  diamond(c,dx,dy,1+i%4,i%2?'#ffeeb0':'#ff9960')
+ }
+}
+function rune(c,x,y,j,scale=1){
+ c.save();c.translate(x,y);c.scale(scale,scale)
+ if(j===0){
+  for(let i=0;i<17;i++){
+   const a=2-i*.86+(i>=8?7:0),w=i<8?8+i*.55:14-(i-7)*1.42
+   rect(c,a-w/2-2,-18+i*2,Math.max(1,w)+4,5,ink)
+  }
+  for(let i=0;i<17;i++){
+   const a=2-i*.86+(i>=8?7:0),w=i<8?8+i*.55:14-(i-7)*1.42
+   rect(c,a-w/2,-16+i*2,Math.max(1,w),2.4,i<8?cream:'#ffeb53')
+  }
+ }else if(j===1){
+  pixel(c,'star',-15,-15,2);diamond(c,13,-12,6,cream)
+ }else{
+  pixel(c,'shield',-13,-14,2)
+  rect(c,-6,-2,12,4,cream);rect(c,-2,-6,4,12,cream)
+ }
+ c.restore()
+}
+function mantle(c,id,phase,slide){
+ const fire=id===7
+ for(let k=0;k<3;k++)for(let j=0;j<14-k*2;j++){
+   const x=-4-j*2,y=(slide?-11:-27)+k*5+Math.sin(j*.4-phase*.47+k)*3-(fire?j*.55:j*-.38)
+   rect(c,x,y-1,3,7,ink)
+   rect(c,x,y,3,5,(fire?['#fff0a1','#ff9740','#f13850']:['#c1fffa','#68c8ff','#a477ff'])[k])
+   if((j+k)%6===0)diamond(c,x,y,2,cream)
+ }
+ if(fire&&!slide)for(const d of [-1,1])for(let j=0;j<6;j++){
+   rect(c,d*(5+j)-1,-39-j*2,5,5,ink);rect(c,d*(5+j),-38-j*2,3,3,j<4?sun:cream)
+ }
+}
+const art={dragon,shrine,rune,eclipse,portal,crown,power,fireworks,gem,mask,crest,fabrics,badges,rect,panel,label,diamond,pixel,runner,title,track,item,ink,cream,lime,sun,coral}
 if(typeof module!=='undefined')module.exports=art;else root.Art=art
 })(typeof window==='undefined'?{}:window)

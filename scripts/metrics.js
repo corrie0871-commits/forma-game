@@ -7,6 +7,10 @@ function summarize(events){
  const avg=(k,field)=>{const a=rows(k).map(e=>e[field]).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
  const starts=rows('run_start'),ends=rows('run_end')
  return {trialEnds:challenges.length,trialWins:challenges.filter(e=>e.result==='finish').length,
+   dragonStarts:runs.filter(e=>e.name==='run_start'&&e.trial==='dragon').length,
+   dragonWins:challenges.filter(e=>e.trial==='dragon'&&e.result==='finish').length,
+   draftPicks:Array.from({length:12},(_,i)=>runs.filter(e=>e.name==='pick'&&e.card===i).length),
+   evolutions:runs.filter(e=>e.name==='evolve').length,rareOutfits:runs.filter(e=>e.name==='rare_outfit').length,
    castsByHero:[0,1,2,3].map(id=>runs.filter(e=>e.name==='ultimate'&&e.hero===id).length),
    heroTrials:events.filter(e=>e.name==='run_start'&&e.tryHero).length,
    portalsLit:runs.filter(e=>e.name==='portal'&&e.lit).length,

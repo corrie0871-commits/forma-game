@@ -16,11 +16,11 @@
   const medals=['日落','花瓣','霓虹','极光']
   const xpLevels=[0,30,90,180,300,460,660,900,1190,1550]
   const titles=['起跑新星','追风新秀','跨栏高手','海岸飞人','樱谷游侠','夜行者','霓虹猎手','星章大师','极光领跑者','天际传奇']
-  const kits=['青柠','樱桃','冰蓝','紫电','流火','金翼']
+  const kits=['青柠','樱桃','冰蓝','紫电','流火','金翼','星纱','龙焰']
   const locks=[1,2,4,6,8,0]
   const level=xp=>xpLevels.filter(n=>xp>=n).length
   const count=mask=>[1,2,4,8].filter(n=>mask&n).length
-  const owns=(stats,i)=>i===5?stats.medals===15:level(stats.xp)>=locks[i]
+  const owns=(stats,i)=>i>=6?i<=7&&stats.bestStreak>=i-4:i===5?stats.medals===15:level(stats.xp)>=locks[i]
   const heroes=[
     {name:'青禾',skill:'风盾',cost:0,color:'#c2f670',rate:[6,5,4],desc:n=>'每圈越过 '+n+' 个障碍，获得护盾'},
     {name:'弥音',skill:'引力',cost:8,color:'#ffabc9',rate:[10,8,6],desc:n=>'每拾取 '+n+' 颗黄星，自动吸星 2 秒'},
@@ -35,21 +35,58 @@
     {name:'焰羽天落',duration:[2,2,2],describe:i=>'破障 2 秒 · 首领 −'+(2+i),notes:[196,294,392,587,784,1175,1568]}
   ]
   const ranks=[0,90,300],rank=xp=>ranks.filter(v=>xp>=v).length
-  const trials={rings:{name:'星环试炼',duration:20,first:6},duel:{name:'双王连战',duration:24,first:12},secret:{name:'星蚀秘境',duration:18,first:18}}
-  const bosses=['花面狐','极夜枭']
+  const trials={rings:{name:'星环试炼',duration:20,first:6},duel:{name:'双王连战',duration:24,first:12},secret:{name:'星蚀秘境',duration:18,first:18},dragon:{name:'龙王远征',duration:38,first:24}}
+  const bosses=['花面狐','极夜枭','烬日龙']
+  const schools=['雷','星','潮'],tints=['#ffb766','#e0acff','#77ecf4']
+  // Each family deals three of its four cards in a seeded order. The course uses a separate RNG.
+  const perks=[
+    ['奔雷','越障额外回 12 能量'],['雷鸣','破甲后每逢第 3 击多打 1 点'],['长风','大招持续时间延长 1 秒'],['霹雳','每次破甲时回满能量'],
+    ['繁星','每第 5 颗连星额外加 100 分'],['引星','滑铲时吸星 1.5 秒'],['星火','每颗黄星额外回 3 能量'],['星瀑','每次开大加 200 分'],
+    ['潮盾','回复 1 心并获得护盾'],['甘霖','每越过 4 个障碍回复 1 心'],['回浪','受伤或挡伤时回 60 能量'],['冰镜','每次破甲获得护盾']
+  ]
+  const evolutions=[
+    ['风暴返还','开大后立刻返还 35 能量'],['音爆连奏','大招每吸 5 星追击龙王 1 点'],
+    ['怒海反击','大招期间自动破障并反击'],['燃羽连射','破甲后开大多造成 1 点伤害']
+  ]
+  function deck(seed){
+    let n=(seed^0x72a4ba32)>>>0
+    const shuffle=list=>{
+      for(let i=list.length-1;i>0;i--){
+        n=(Math.imul(n,1664525)+1013904223)>>>0
+        const j=Math.floor(n/4294967296*(i+1))
+        ;[list[i],list[j]]=[list[j],list[i]]
+      }
+      return list
+    }
+    const rows=[0,4,8].map(i=>shuffle([i,i+1,i+2,i+3]))
+    return [0,1,2].map(i=>shuffle(rows.map(row=>row[i])))
+  }
+  function combo(picks){
+    const groups=schools.map((_,i)=>picks.filter(card=>Math.floor(card/4)===i).length)
+    const max=Math.max(...groups)
+    return {groups,evolved:max>=2,overdrive:max===3,rainbow:picks.length===3&&max===1}
+  }
   const xpFor=s=>s.practice?0:(s.cleared+s.disarmed)*3+s.sky*4+Math.floor(s.stars/4)+count(s.medals)*12+(s.hp&&s.mode==='d'&&!s.trial?20:0)+s.defeats*12+s.rings*3
   function awards(s,stats){
     if(s.practice)return {xp:0,crystals:0,newHeroes:[],first:0}
-    const xp=xpFor(s),id=s.trial==='rings'?1:s.trial==='duel'?2:s.trial==='secret'?4:0
+    const xp=xpFor(s),id=s.trial==='rings'?1:s.trial==='duel'?2:s.trial==='secret'?4:s.trial==='dragon'?8:0
     const first=id&&s.won&&!(stats.wins&id)?trials[s.trial].first:0
     const crystals=Math.floor((s.cleared+s.disarmed)/2)+count(s.medals)*2+s.defeats*4+Math.floor(s.rings/3)+first
     const newHeroes=heroes.filter(h=>stats.crystals<h.cost&&stats.crystals+crystals>=h.cost).map(h=>h.name)
     const oldRank=rank(stats.training[s.hero])
     stats.xp+=xp;stats.crystals+=crystals;stats.training[s.hero]+=xp
     stats.medals|=s.medals;stats.runs++
+    let outfit=''
+    if(s.trial==='dragon'){
+      stats.streak=s.won?(stats.streak||0)+1:0
+      if(stats.streak>(stats.bestStreak||0)){
+        stats.bestStreak=stats.streak
+        if(stats.streak===2||stats.streak===3)outfit=kits[stats.streak+4]
+      }
+    }
     if(s.won)stats.wins|=id
     if(id)stats.records[s.trial]=Math.max(stats.records[s.trial]||0,s.score)
-    return {xp,crystals,newHeroes,first,promoted:rank(stats.training[s.hero])>oldRank}
+    return {xp,crystals,newHeroes,first,outfit,promoted:rank(stats.training[s.hero])>oldRank}
   }
   function zone(t){const n=t%60;return n<10?0:n<24?1:n<40?2:3}
   function distance(t){
@@ -70,6 +107,21 @@
     Object.assign(s,{trial,hero,tier,skills,magnet:0,ability:0,boss:null,defeats:0,bossMask:0,counters:0,disarmed:0,lapClears:0,rings:0,won:false})
     Object.assign(s,{energy:skills?(trial||s.practice?100:40):0,active:0,duration:moves[hero].duration[tier-1],casts:0,seals:0,portals:[],victory:null})
     if(trial)s.stage=trial==='secret'?3:trial==='rings'?2:1
+    const dragon=trial==='dragon',drafts=dragon?deck(seed):[]
+    Object.assign(s,{picks:[],choices:dragon?drafts[0]:null,...combo([]),song:0,wardClears:0})
+    const has=id=>dragon&&s.picks.includes(id)
+    function pick(index){
+      if(!s.choices||!Number.isInteger(index)||index<0||index>2)return false
+      const card=s.choices[index],was=s.evolved
+      s.picks.push(card);s.choices=null;Object.assign(s,combo(s.picks))
+      if(card===8){s.hp=Math.min(3,s.hp+1);s.shield=1}
+      s.duration+=Number(card===2)+Number(s.overdrive)
+      if(s.rainbow)s.shield=1
+      if(s.picks.length===3){s.energy=100;s.active=0;s.inv=0;s.magnet=0}
+      emit('pick',card)
+      if(!was&&s.evolved)emit('evolve',hero)
+      return true
+    }
     s.time=offset;s.dist=distance(offset)
     let lap=0,buffer=0,planned=-1
     function add(kind,x,y=0,more={}){s.items.push({kind,x,y,...more})}
@@ -109,6 +161,17 @@
       s.portals=[4,10,16].map(at=>({at,done:false}))
       const course=['SCGWSGCS','GWSCGSWC','CWGSCWGS'][Math.floor(rand()*3)]
       ;[1.45,2.95,5.1,6.65,8.4,11.1,12.7,14.4].forEach((at,i)=>beat(at,course[i],3))
+    }
+    if(dragon){
+      // Safe gaps at 9 and 18 seconds let the player read and resume without losing a beat.
+      const patterns=[['CSGCW','CGSCG','CSWCG'],['SWGSC','CGSWS','GWSGC'],
+        ['SGWCSG','CWGSGW','WSGCSW'],['GSWGCS','WCGSWG','SWGWSG']]
+      for(let j=0;j<4;j++){
+        const row=patterns[j][Math.floor(rand()*3)]
+        const times=[[1.85,3.38,4.86,6.34,7.82],[10.6,12.02,13.43,14.85,16.28],
+          [19.94,21.32,22.68,24.05,25.42,26.78],[29.6,30.92,32.25,33.6,34.94,36.29]][j]
+        times.forEach((at,i)=>beat(at,row[i],j===0?1:2,undefined,j<2?undefined:2))
+      }
     }
     function plan(){
       if(trial)return
@@ -150,13 +213,14 @@
     }
     plan()
     function slide(){
-      if(s.over||s.slide>.1)return false
+      if(s.choices||s.over||s.slide>.1)return false
       s.slide=.72;buffer=0
       if(s.y>0)s.v=-900
+      if(has(5))s.magnet=Math.max(s.magnet,1.5)
       emit('slide');return true
     }
     function jump(){
-      if(s.over)return false
+      if(s.choices||s.over)return false
       if(s.jumps>=2){if(s.y<22&&s.v<0)buffer=.09;return false}
       s.slide=0
       // A quick second tap should still lift the runner over a high gate.
@@ -175,6 +239,16 @@
     }
     function encounter(){
       if(trial==='rings'||trial==='secret')return
+      if(dragon){
+        if(s.time+1e-7>=18&&!s.boss){
+          s.boss={id:2,hp:10,max:10,hit:-1,phase:1,armor:2,damage:0}
+          emit('boss',2)
+        }
+        if(s.time+1e-7>=28&&s.boss.phase===1){
+          s.boss.phase=2;s.boss.armor=2;emit('rage')
+        }
+        return
+      }
       const local=s.time%60
       if(trial==='duel'&&s.time>=11&&s.stage===1){s.stage=3;emit('stage',3)}
       const id=trial==='duel'?(s.stage===1?0:1):
@@ -192,18 +266,20 @@
       if(s.energy===100)emit('ready',hero)
     }
     function cast(){
-      if(!skills||s.over||s.active>0||s.energy!==100)return false
-      s.energy=0;s.active=s.duration;s.casts++
+      if(s.choices||!skills||s.over||(dragon&&s.victory)||s.active>0||s.energy!==100)return false
+      s.energy=s.evolved&&hero===0?35:0;s.active=s.duration;s.casts++;s.song=0
+      if(has(7))s.bonus+=200
       if(hero===1)s.magnet=Math.max(s.magnet,s.duration)
       if(hero===2){s.hp=Math.min(3,s.hp+tier);s.inv=Math.max(s.inv,s.duration)}
       emit('cast',hero)
       if(hero===3&&trial==='duel'&&!s.boss)encounter()
-      if(hero===3&&s.boss?.hp)strike(s.boss,tier+1)
+      if(hero===3&&s.boss?.hp)strike(s.boss,dragon?1+(tier===3?1:0)+(s.evolved?1:0):tier+1)
       return true
     }
     function clear(o){
-      fill(trial==='secret'?50:20)
+      fill((trial==='secret'?50:20)+(has(0)?12:0))
       s.cleared++;s.lapClears++
+      if(has(9)&&++s.wardClears%4===0)s.hp=Math.min(3,s.hp+1)
       if(o.kind==='bar')s.slides++
       if(o.kind==='window')s.precise++
       if(skills&&hero===0&&s.lapClears===rate){s.shield=1;ability()}
@@ -211,20 +287,36 @@
       charge();emit('clear',o)
       const b=s.boss
       if(!b||b.hp<=0||o.attack!==b.id)return
+      if(dragon){
+        if(b.phase===1&&b.hp===5)return
+        if(b.armor){
+          if(o.blown)return
+          b.armor--;s.counters++
+          if(!b.armor){
+            if(has(3))s.energy=100
+            if(has(11))s.shield=1
+            emit('armor',b.phase)
+          }
+          strike(b,1,true)
+          return
+        }
+      }
       s.counters++
-      const extra=skills&&hero===3&&s.counters%rate===0&&b.hp>1
+      const extra=skills&&hero===3&&s.counters%(dragon?rate+1:rate)===0&&b.hp>1
       if(extra)ability()
-      strike(b,extra?2:1)
+      strike(b,1+Number(extra)+Number(has(1)&&s.counters%3===0))
     }
-    function strike(b,damage){
-      b.hit=s.time;b.damage=Math.min(b.hp,damage)
+    function strike(b,damage,manual=false){
+      const floor=dragon&&b.phase===1?5:0
+      if((b.armor&&!manual)||b.hp<=floor)return
+      b.hit=s.time;b.damage=Math.min(b.hp-floor,damage)
       b.hp=Math.max(0,b.hp-b.damage);s.bonus+=b.phase===2?80:40
-      if(b.hp<=b.max/2)b.phase=2
+      if(!dragon&&b.hp<=b.max/2)b.phase=2
       emit('counter',b)
       if(!b.hp){
-        s.bonus+=b.id?450:250;s.defeats++;s.bossMask|=1<<b.id
+        s.bonus+=[250,450,1000][b.id];s.defeats++;s.bossMask|=1<<b.id
         // Disarm the rest of this wave. Keep its star arcs, including the crest jump.
-        for(const item of s.items)if(item.attack===b.id&&!item.done&&item.at>s.time&&item.at-s.time<10){item.disarmed=true;s.disarmed++}
+        for(const item of s.items)if(item.attack===b.id&&!item.done&&item.at>s.time&&(dragon||item.at-s.time<10)){item.disarmed=true;s.disarmed++}
         s.victory={at:s.time,id:b.id};emit('defeat',b.id)
       }
     }
@@ -241,6 +333,9 @@
         s.stage=zone(s.time)
         if(s.stage===0){s.lap++;s.lapMask=0;s.lapClears=0}
         emit('stage',s.stage)
+      }
+      if(dragon&&s.picks.length<3&&s.elapsed+1e-7>=9*s.picks.length){
+        s.stage=s.picks.length+1;s.choices=drafts[s.picks.length];emit('draft')
       }
       encounter()
       for(const p of s.portals)if(!p.done&&s.time+1e-7>=p.at){
@@ -274,13 +369,16 @@
             o.done=true
             if(o.kind==='shield'){s.shield=1;emit('shield',o)}
             else {
-              s.stars++;s.combo++;fill(2);
+              s.stars++;s.combo++;fill(has(6)?5:2)
+              if(hero===1&&s.evolved&&s.active>0&&++s.song%5===0&&s.boss?.hp)strike(s.boss,1)
               if(skills&&hero===1&&s.stars%rate===0){s.magnet=Math.max(2,s.magnet);ability()}
               s.max=Math.max(s.max,s.combo)
-              const points=(s.combo%5===0?50:10)*(hero===1&&s.active>0?2+tier:s.rush>0?2:1);s.bonus+=points;emit('star',{...o,points})
+              const points=(s.combo%5===0?50:10)*(hero===1&&s.active>0?2+tier:s.rush>0?2:1)
+              const value=points+(has(4)&&s.combo%5===0?100:0)
+              s.bonus+=value;emit('star',{...o,points:value})
             }
           }else if(dx< -24&&!o.missed){s.combo=0;o.missed=true}
-        }else if(s.active>0&&(hero===0||hero===3)&&dx<(hero===3?106:29)){
+        }else if(s.active>0&&!s.boss?.armor&&(hero===0||hero===3||hero===2&&s.evolved)&&dx<(hero===3?106:29)){
           o.done=true;o.blown=true;emit('shatter',o);clear(o)
         }else if(Math.abs(dx)<(o.kind==='cone'?15:22)&&
           (o.kind==='bar'?!(s.slide>0&&s.y<4):
@@ -288,28 +386,30 @@
            s.y<(o.kind==='gate'?112:31))){
           o.done=true
           if(s.inv<=0){
-            s.inv=1.1
+            s.inv=1.1;if(has(10))s.energy=Math.min(100,s.energy+60)
             if(s.shield){s.shield=0;emit('block')}
             else{s.hp--;s.combo=0;s.lastHit=o.kind;emit('hurt',o.kind)}
           }
         }else if(dx< -23){o.done=true;clear(o)}
       }
       while(s.items.length&&s.items[0].x<s.dist-400)s.items.shift()
-      s.score=Math.floor((s.dist-distance(offset))/10)+s.bonus
-      if(!s.hp||(trial?s.elapsed+1e-7>=trials[trial].duration:s.practice?s.time+1e-7>=marks[practice+1]:mode==='d'&&s.time+1e-7>=length)){
-        s.over=true;s.won=!!s.hp&&(trial==='rings'?s.rings>=9:trial==='duel'?s.bossMask===3:trial==='secret'?s.seals>=2:true)
+      s.score=Math.floor((Math.floor((s.dist-distance(offset))/10)+s.bonus)*(s.rainbow?1.25:1))
+      const celebrated=dragon&&s.victory&&s.time-s.victory.at>=2.05
+      if(!s.hp||celebrated||(trial?s.elapsed+1e-7>=trials[trial].duration:s.practice?s.time+1e-7>=marks[practice+1]:mode==='d'&&s.time+1e-7>=length)){
+        s.over=true;s.won=!!s.hp&&(trial==='rings'?s.rings>=9:trial==='duel'?s.bossMask===3:trial==='secret'?s.seals>=2:dragon?s.bossMask===4:true)
         emit('end',s.won?'finish':s.hp?'short':'collision')
       }
     }
     function advance(dt){
+      if(s.choices)return
       s.acc+=Math.max(0,Math.min(.1,dt))
-      while(s.acc+1e-10>=step&&!s.over){s.acc-=step;tick()}
+      while(s.acc+1e-10>=step&&!s.over&&!s.choices){s.acc-=step;tick()}
     }
-    return {s,jump,slide,cast,advance}
+    return {s,jump,slide,cast,advance,pick}
   }
   const cues=Object.fromEntries(moves.map((m,i)=>['ult'+i,m.notes]))
   cues.victory=[523,659,784,1046,784,1046,1318,1568]
-  const api={cues,distance,heroes,moves,bosses,trials,ranks,rank,awards,daily,parseLink,create,length,marks,areas,medals,kits,locks,xpLevels,level,count,owns,xpFor,titles,zone}
+  const api={combo,deck,schools,tints,perks,evolutions,cues,distance,heroes,moves,bosses,trials,ranks,rank,awards,daily,parseLink,create,length,marks,areas,medals,kits,locks,xpLevels,level,count,owns,xpFor,titles,zone}
   if(typeof module!=='undefined')module.exports=api
   else root.Track=api
 })(typeof window==='undefined'?{}:window)
